@@ -1,0 +1,235 @@
+@using Sandbox;
+@using Sandbox.UI;
+@inherits PanelComponent
+@namespace Serious
+
+<root>
+@if ( Me.IsValid() && Me.HasCharacter )
+{
+	@foreach ( var plate in Plates() )
+	{
+		<div class="plate @plate.Style" style="left: @(plate.X)%; top: @(plate.Y)%;">
+			<div class="plate-name">@plate.Name</div>
+			@if ( plate.Status.Length > 0 )
+			{
+				<div class="plate-status">@plate.Status</div>
+			}
+		</div>
+	}
+
+	@foreach ( var spot in Spots() )
+	{
+		<div class="marker @spot.Style" style="left: @(spot.X)%; top: @(spot.Y)%;">
+			<i>@(spot.Style == "call" ? "emergency" : "location_on")</i>
+			<div class="marker-text">@spot.Name</div>
+			<div class="marker-distance">@spot.Status</div>
+		</div>
+	}
+
+	<div class="notices">
+		@foreach ( var notice in Ui.Notices.Where( x => x.Age < 7 ) )
+		{
+			<div class="notice @(notice.Icon == "error" ? "bad" : "") @(notice.Icon == "emergency" ? "call" : "")">
+				<i>@notice.Icon</i>
+				<div class="notice-text">@notice.Text</div>
+			</div>
+		}
+	</div>
+
+	@if ( !string.IsNullOrEmpty( Me.Objective ) )
+	{
+		<div class="objective">
+			<i>flag</i>
+			<div>@Me.Objective</div>
+		</div>
+	}
+
+	<div class="status">
+		<div class="money">
+			<div class="cash">@Money( Me.Private.Cash )</div>
+			<div class="job" style="color: @((Me.Job?.Color ?? Color.White).Hex);">@JobText()</div>
+		</div>
+		<div class="health">
+			<div class="health-fill @(Me.Health < 30 ? "low" : "")" style="width: @((int)Me.Health)%;"></div>
+		</div>
+	</div>
+
+	@if ( Car.IsValid() )
+	{
+		<div class="car">
+			<div class="speed">@((int)Car.SpeedMph)</div>
+			<div class="unit">MPH</div>
+			<div class="car-info">
+				<div>@Car.Model.Name</div>
+				<div class="@(Car.IsBroken ? "bad" : "muted")">@(Car.IsBroken ? "Broken down" : $"{(int)(Car.Health / Car.Model.Health * 100)}% condition")</div>
+				@if ( Car.Model.Siren )
+				{
+					<div class="muted">F: siren</div>
+				}
+			</div>
+		</div>
+	}
+
+	@if ( Tip is { } tip && !Ui.IsOpen && !SkillCheck.Active )
+	{
+		<div class="tip">
+			<div class="key">E</div>
+			<div class="tip-words">
+				<div class="tip-title">@tip.Title</div>
+				@if ( !string.IsNullOrEmpty( tip.Description ) )
+				{
+					<div class="tip-hint">@tip.Description</div>
+				}
+			</div>
+		</div>
+	}
+
+	@if ( !string.IsNullOrEmpty( Me.EquippedId ) && !Ui.IsOpen )
+	{
+		<div class="crosshair"></div>
+		<div class="held">@(Items.Get( Me.EquippedId )?.Name) @AmmoText()</div>
+	}
+
+	@if ( SkillCheck.Active )
+	{
+		<div class="skill">
+			<div class="skill-title">@SkillCheck.Title</div>
+			<div class="skill-bar">
+				<div class="skill-zone" style="left: @(Percent( SkillCheck.ZoneStart ))%; width: @(Percent( SkillCheck.ZoneSize ))%;"></div>
+				<div class="skill-needle" style="left: @(Percent( SkillCheck.Needle ))%;"></div>
+			</div>
+			<div class="skill-hint">Press SPACE in the marked part. @SkillCheck.Done of @SkillCheck.Rounds done.</div>
+		</div>
+	}
+
+	@if ( Me.Private.JailSeconds > 0 )
+	{
+		<div class="banner">
+			<i>lock</i>
+			<div>In jail for another @Clock( Me.Private.JailSeconds )</div>
+		</div>
+	}
+	else if ( Me.IsCuffed )
+	{
+		<div class="banner">
+			<i>link</i>
+			<div>You're in handcuffs. Leaving now sends you to jail.</div>
+		</div>
+	}
+
+	@if ( Me.IsDowned )
+	{
+		<div class="downed">
+			<div class="downed-title">You're unconscious</div>
+			@if ( Me.BleedoutLeft > 0 )
+			{
+				<div>Paramedics have been told. You can wake up in hospital in @Clock( Me.BleedoutLeft ).</div>
+			}
+			else
+			{
+				<div>Press R to wake up in hospital. You'll lose anything illegal, pay the bill, and won't remember how you got hurt.</div>
+			}
+		</div>
+	}
+}
+else
+{
+	<div class="notices">
+		@foreach ( var notice in Ui.Notices.Where( x => x.Age < 7 ) )
+		{
+			<div class="notice @(notice.Icon == "error" ? "bad" : "")">
+				<i>@notice.Icon</i>
+				<div class="notice-text">@notice.Text</div>
+			</div>
+		}
+	</div>
+}
+</root>
+
+@code
+{
+	record struct ScreenLabel( string Name, string Status, string Style, int X, int Y );
+
+	Character Me => Character.Local;
+	Vehicle Car => Vehicle.Containing( Me );
+
+	Component.IPressable.Tooltip? Tip => Me.Controller.IsValid() && Me.Controller.Tooltips.Count > 0 && Me.Controller.Tooltips[0].Enabled
+		? Me.Controller.Tooltips[0]
+		: null;
+
+	static string Money( int amount ) => $"${amount:n0}";
+	static string Percent( float value ) => ((int)(value * 1000) / 10f).ToString( "0.0", System.Globalization.CultureInfo.InvariantCulture );
+	static string Clock( float seconds ) => $"{(int)seconds / 60}:{(int)seconds % 60:00}";
+
+	string JobText()
+	{
+		var name = Me.Job?.Name ?? "Civilian";
+		if ( Me.JobId == "civilian" ) return name;
+		return Me.OnDuty ? $"{name}, on duty" : $"{name}, off duty";
+	}
+
+	string AmmoText()
+	{
+		var ammo = Items.Get( Me.EquippedId )?.Weapon?.Ammo;
+		return string.IsNullOrEmpty( ammo ) ? "" : $"{Me.Private.Count( ammo )} rounds";
+	}
+
+	IEnumerable<ScreenLabel> Plates()
+	{
+		var camera = Scene.Camera;
+		if ( !camera.IsValid() ) yield break;
+
+		foreach ( var other in Character.All )
+		{
+			if ( other == Me || !other.HasCharacter ) continue;
+			if ( Vector3.DistanceBetween( other.WorldPosition, Me.WorldPosition ) > 380 ) continue;
+
+			var height = other.IsDowned ? 44 : 84;
+			var point = camera.PointToScreenNormal( other.WorldPosition + Vector3.Up * height, out var behind );
+			if ( behind ) continue;
+
+			var status = other.IsDowned ? "Unconscious" : other.IsCuffed ? "In handcuffs" : "";
+			yield return new ScreenLabel( $"{Me.NameFor( other )}", status, other.IsDowned ? "bad" : "", (int)(point.x * 100), (int)(point.y * 100) );
+		}
+	}
+
+	IEnumerable<ScreenLabel> Spots()
+	{
+		var camera = Scene.Camera;
+		if ( !camera.IsValid() ) yield break;
+
+		if ( !string.IsNullOrEmpty( Me.Objective ) && Spot( camera, "", Me.ObjectivePosition, "" ) is { } goal )
+			yield return goal;
+
+		foreach ( var marker in Ui.Markers )
+		{
+			if ( marker.Expires ) continue;
+			if ( Spot( camera, marker.Text, marker.Position, "call" ) is { } call )
+				yield return call;
+		}
+	}
+
+	ScreenLabel? Spot( CameraComponent camera, string text, Vector3 position, string style )
+	{
+		var point = camera.PointToScreenNormal( position + Vector3.Up * 60, out var behind );
+		if ( behind ) return null;
+
+		var meters = (int)(Vector3.DistanceBetween( position, Me.WorldPosition ) / 39.37f);
+		return new ScreenLabel( text, $"{meters} m", style, Math.Clamp( (int)(point.x * 100), 3, 97 ), Math.Clamp( (int)(point.y * 100), 5, 92 ) );
+	}
+
+	protected override void OnStart() => Ui.Reset();
+
+	protected override void OnUpdate()
+	{
+		SkillCheck.Tick();
+
+		if ( SkillCheck.Active && Me.IsValid() && !Me.CanAct )
+			SkillCheck.Cancel();
+
+		Ui.Markers.RemoveAll( x => x.Expires );
+	}
+
+	// Name plates and the needle move all the time, so this one redraws every frame
+	protected override int BuildHash() => System.HashCode.Combine( RealTime.Now );
+}

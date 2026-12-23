@@ -1,2 +1,93 @@
-# serious-framework
-Serious-Framework for S&amp;Box
+# Serious Framework
+
+A serious roleplay gamemode for [s&box](https://sbox.game), built so other people can make their own servers from it.
+The stakes come from Garry's Mod serious RP, and the hands-on play comes from FiveM.
+
+**Status: first version, not yet compiled or played.** It was written against the s&box engine source from
+22 December 2026, on a machine without s&box. Expect a few compile errors or rough edges on the first run.
+
+## Run it
+
+1. Get s&box on Steam, and open its editor.
+2. Download this repository, then add `serious_framework.sbproj` in the editor's project list.
+3. Wait for it to compile, open `Assets/scenes/city.scene`, and press Play.
+4. Make a character. Press F1 in the game for the controls.
+
+To try multiplayer, join your own game with a second copy from the network menu at the top of the editor.
+
+## What's in it
+
+| | |
+|---|---|
+| Characters | Three each, with a background, permanent death, and names people only learn when you introduce yourself |
+| Items | Weight, stacks, dropping, giving, shops, and a stash at home |
+| Jobs | Courier, mechanic, police and paramedic, with uniforms, borrowed gear, permissions and hiring |
+| Crime | Lockpicking, car theft, a scrapper, store robberies, and marked bills that need laundering |
+| Police | Handcuffs, escorting, searches, fines, jail, warrants, records and dispatch calls |
+| Medical | Going down instead of dying, paramedics, and a hospital that costs you |
+| Vehicles | Driving, seats, keys, damage, sirens, a dealership, garages and an impound |
+| Phone | Texts, contacts, bank transfers and 911 |
+| City | A starter map built from code, with six homes to buy |
+
+## Test it alone
+
+Whoever hosts is an admin. Type these in chat (T):
+
+| Command | What it does |
+|---|---|
+| `/dummy` | Makes a test person to arrest, search and revive |
+| `/item me pistol` | Gives you an item. A wrong name lists them all |
+| `/money me 5000` | Gives you cash |
+| `/car sport` | Makes a vehicle |
+| `/down me` and `/revive me` | Tries out the medical side |
+| `/help` | Lists everything |
+
+## Add your own content
+
+See [docs/ADDING_CONTENT.md](docs/ADDING_CONTENT.md). The short version is one file, anywhere in `Code/`:
+
+```csharp
+namespace Serious;
+
+public sealed class MyContent : SeriousContent
+{
+	public override void Register()
+	{
+		Items.Add( new ItemInfo
+		{
+			Id = "energy_drink",
+			Name = "Energy drink",
+			Icon = "bolt",
+			OnUse = ( who, stack ) => { who.Heal( 15 ); return true; }
+		} );
+	}
+}
+```
+
+## Settings
+
+Type these in the server console. They're saved.
+
+| Setting | Default | |
+|---|---|---|
+| `serious.open_jobs` | true | Anyone can be police or a paramedic. **Turn this off on a real server**, then use `/hire` |
+| `serious.min_police` | 0 | Police needed on duty before cars and stores can be hit |
+| `serious.starting_cash`, `serious.starting_bank` | 500, 2500 | |
+| `serious.bleedout_seconds` | 120 | |
+| `serious.max_jail_minutes` | 30 | |
+| `serious.character_slots` | 3 | |
+| `serious.pay_minutes` | 10 | |
+
+On a dedicated server, make yourself an admin with `serious_admin <your steamid64>`.
+
+## Before you publish
+
+- Change `Org` and `Ident` in `serious_framework.sbproj` to your own.
+- Players control their own movement, as in most s&box games, so there's no protection against speed hacks yet.
+- Saves are JSON files in the game's data folder, under `serious/`. Back that folder up.
+
+## Credits
+
+The code was written for this project. Bongo RP and DarkRP for s&box were studied for ideas, and none of their code or
+assets are used. The project settings started from Facepunch's Sandbox, which is MIT licensed. Models, clothing,
+weapons and most sounds ship with s&box. The engine, siren, lock and message sounds were made for this project.

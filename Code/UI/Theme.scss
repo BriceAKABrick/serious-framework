@@ -1,0 +1,83 @@
+// Shared look. Change these and the whole interface follows.
+$font: "Poppins";
+$icon-font: "Material Symbols Outlined";
+
+$panel: #14171be8;
+$panel-solid: #14171b;
+$raised: #21262c;
+$raised-hover: #2d343c;
+$line: #ffffff14;
+
+$text: #eceff2;
+$muted: #98a1ab;
+$accent: #e9a63a;
+$accent-text: #1b1406;
+$good: #6fbf73;
+$bad: #e2604f;
+$police: #6ea2ff;
+
+@mixin window
+{
+	flex-direction: column;
+	background-color: $panel;
+	border: 1px solid $line;
+	border-radius: 10px;
+	backdrop-filter: blur( 8px );
+	color: $text;
+	font-family: $font;
+	font-size: 15px;
+}
+
+@mixin controls
+{
+	i
+	{
+		font-family: $icon-font;
+		font-size: 22px;
+		font-weight: 400;
+	}
+
+	button
+	{
+		background-color: $raised;
+		color: $text;
+		border-radius: 6px;
+		padding: 9px 16px;
+		font-size: 14px;
+		font-weight: 600;
+		cursor: pointer;
+		align-items: center;
+		justify-content: center;
+		gap: 8px;
+		flex-shrink: 0;
+
+		&:hover { background-color: $raised-hover; }
+		&:active { opacity: 0.8; }
+
+		&.primary
+		{
+			background-color: $accent;
+			color: $accent-text;
+			&:hover { background-color: #f2b654; }
+		}
+
+		&.danger { color: $bad; }
+		&.off { opacity: 0.4; pointer-events: none; }
+	}
+
+	TextEntry
+	{
+		background-color: #0c0e11;
+		border: 1px solid $line;
+		border-radius: 6px;
+		padding: 9px 12px;
+		min-height: 40px;
+		font-size: 15px;
+		color: $text;
+		cursor: text;
+		align-items: center;
+
+		&:focus { border: 1px solid $accent; }
+		.placeholder { color: $muted; }
+	}
+}

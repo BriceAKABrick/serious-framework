@@ -1,0 +1,62 @@
+@import "/UI/Theme.scss";
+
+PoliceComputer
+{
+	position: absolute;
+	left: 0;
+	top: 0;
+	width: 100%;
+	height: 100%;
+	pointer-events: none;
+	align-items: center;
+	justify-content: center;
+	@include controls;
+
+	&.showing { pointer-events: all; }
+
+	.window { @include window; width: 1040px; height: 660px; background-color: $panel-solid; }
+
+	.head
+	{
+		align-items: center;
+		gap: 12px;
+		padding: 16px 16px 16px 24px;
+		border-bottom: 1px solid $line;
+		flex-shrink: 0;
+		> i { color: $police; }
+		.head-title { flex-grow: 1; font-size: 20px; font-weight: 600; }
+		.close { padding: 6px; background-color: transparent; }
+	}
+
+	.panes { flex-grow: 1; flex-shrink: 1; overflow: hidden; }
+
+	.calls
+	{
+		width: 320px;
+		flex-shrink: 0;
+		flex-direction: column;
+		gap: 10px;
+		padding: 20px 24px;
+		border-right: 1px solid $line;
+		overflow-y: scroll;
+		.pane-title { font-weight: 600; color: $police; }
+		.call { font-size: 14px; white-space: normal; flex-shrink: 0; }
+	}
+
+	.records { flex-grow: 1; flex-shrink: 1; flex-direction: column; gap: 16px; padding: 20px 24px; overflow-y: scroll; }
+	.line { gap: 10px; align-items: center; flex-shrink: 0; TextEntry { flex-grow: 1; } }
+	.muted { color: $muted; font-size: 14px; white-space: normal; }
+
+	.file
+	{
+		flex-direction: column;
+		gap: 6px;
+		padding: 16px 0px;
+		border-top: 1px solid $line;
+		flex-shrink: 0;
+		.file-head { align-items: baseline; gap: 12px; }
+		.file-name { font-size: 18px; font-weight: 600; }
+		.wanted { color: $bad; font-weight: 600; white-space: normal; }
+		.record { font-size: 14px; white-space: normal; }
+	}
+}

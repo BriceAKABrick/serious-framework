@@ -1,0 +1,152 @@
+@using Sandbox;
+@using Sandbox.UI;
+@inherits PanelComponent
+@namespace Serious
+
+<root class="@(Showing ? "showing" : "")">
+@if ( Showing )
+{
+	<div class="content">
+		<div class="intro">
+			<div class="title">Serious</div>
+			<div class="subtitle">Everyone here is somebody. Pick who you are.</div>
+		</div>
+
+		@if ( !Me.IsValid() || !Me.RosterReady )
+		{
+			<div class="waiting">Loading your characters...</div>
+		}
+		else if ( Creating )
+		{
+			<div class="form">
+				<div class="form-title">New character</div>
+				<div class="row">
+					<div class="field">
+						<div class="label">First name</div>
+						<TextEntry Value:bind=@First MaxLength=@(20) Placeholder="Walter" />
+					</div>
+					<div class="field">
+						<div class="label">Last name</div>
+						<TextEntry Value:bind=@Last MaxLength=@(20) Placeholder="Hale" />
+					</div>
+					<div class="field small">
+						<div class="label">Age</div>
+						<TextEntry Value:bind=@Age MaxLength=@(2) Numeric=@true Placeholder="25" />
+					</div>
+				</div>
+				<div class="field">
+					<div class="label">Background: where they come from, and what they want</div>
+					<TextEntry class="tall" Value:bind=@Background MaxLength=@(600) Multiline=@true Placeholder="Moved here after the plant closed. Owes his brother money." />
+				</div>
+				<div class="hint">Use a realistic name. People won't know it until you introduce yourself.</div>
+				<div class="buttons">
+					<button class="primary" @onclick=@Create>Create</button>
+					<button @onclick=@(() => Creating = false)>Back</button>
+				</div>
+			</div>
+		}
+		else
+		{
+			<div class="roster">
+				@foreach ( var row in Me.Roster )
+				{
+					<div class="card @(row.Dead ? "dead" : "")">
+						<div class="card-name">@row.Name</div>
+						<div class="card-line">@(row.Dead ? $"Died: {row.DeathReason}" : $"{row.Age}, {row.Job}")</div>
+						<div class="card-line">@($"${row.Money:n0}")</div>
+						<div class="spacer"></div>
+						@if ( Deleting == row.Id )
+						{
+							<div class="hint">Delete for good? Their money, cars and home go too.</div>
+							<div class="buttons">
+								<button class="danger" @onclick=@(() => Delete( row.Id ))>Delete</button>
+								<button @onclick=@(() => Deleting = "")>Keep</button>
+							</div>
+						}
+						else
+						{
+							<div class="buttons">
+								@if ( !row.Dead )
+								{
+									<button class="primary" @onclick=@(() => Me.RequestPlay( row.Id ))>Play</button>
+								}
+								<button @onclick=@(() => Deleting = row.Id)>Delete</button>
+							</div>
+						}
+					</div>
+				}
+
+				@if ( Me.Roster.Count( x => !x.Dead ) < Me.RosterSlots )
+				{
+					<div class="card new" @onclick=@StartCreating>
+						<i>person_add</i>
+						<div>New character</div>
+					</div>
+				}
+			</div>
+		}
+	</div>
+}
+</root>
+
+@code
+{
+	bool Creating { get; set; }
+	string Deleting { get; set; } = "";
+	string First { get; set; } = "";
+	string Last { get; set; } = "";
+	string Age { get; set; } = "25";
+	string Background { get; set; } = "";
+
+	RealTimeSince _sinceAsked = 0;
+	int _rosterCount = -1;
+
+	Character Me => Character.Local;
+	bool Showing => !Me.IsValid() || !Me.HasCharacter;
+
+	void StartCreating()
+	{
+		First = "";
+		Last = "";
+		Age = "25";
+		Background = "";
+		Creating = true;
+	}
+
+	void Create()
+	{
+		int.TryParse( Age, out var age );
+		Me?.RequestCreate( First, Last, age, Background );
+	}
+
+	void Delete( string id )
+	{
+		Deleting = "";
+		Me?.RequestDelete( id );
+	}
+
+	protected override void OnUpdate()
+	{
+		if ( Showing && Ui.Screen != UiScreen.Characters )
+			Ui.Open( UiScreen.Characters );
+		else if ( !Showing && Ui.Screen == UiScreen.Characters )
+			Ui.Close();
+
+		if ( !Showing || !Me.IsValid() ) return;
+
+		// Ask again if the list never came
+		if ( !Me.RosterReady && _sinceAsked > 2 )
+		{
+			_sinceAsked = 0;
+			Me.RequestRoster();
+		}
+
+		// A new name on the list means creating worked, so go back to it
+		if ( _rosterCount >= 0 && Me.Roster.Count > _rosterCount )
+			Creating = false;
+
+		_rosterCount = Me.RosterReady ? Me.Roster.Count : -1;
+	}
+
+	protected override int BuildHash() => System.HashCode.Combine( Ui.Version, Showing, Creating, Deleting, Me?.RosterReady, Me?.Roster );
+}

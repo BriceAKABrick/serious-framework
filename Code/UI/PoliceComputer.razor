@@ -1,0 +1,112 @@
+@using Sandbox;
+@using Sandbox.UI;
+@inherits PanelComponent
+@namespace Serious
+
+<root class="@(Showing ? "showing" : "")">
+@if ( Showing )
+{
+	<div class="window">
+		<div class="head">
+			<i>local_police</i>
+			<div class="head-title">Police computer</div>
+			<button class="close" @onclick=@(() => Ui.Close())><i>close</i></button>
+		</div>
+		<div class="panes">
+			<div class="calls">
+				<div class="pane-title">Latest calls</div>
+				@if ( Me.ComputerCalls.Count == 0 )
+				{
+					<div class="muted">It's quiet.</div>
+				}
+				@foreach ( var call in Me.ComputerCalls.Take( 14 ) )
+				{
+					<div class="call">@call</div>
+				}
+			</div>
+			<div class="records">
+				<div class="line">
+					<TextEntry Value:bind=@Query MaxLength=@(40) Placeholder="Name or phone number" onsubmit=@Search />
+					<button class="primary" @onclick=@Search>Search</button>
+					<button @onclick=@ShowWanted>Wanted</button>
+				</div>
+				@if ( Me.ComputerResults.Count == 0 )
+				{
+					<div class="muted">Nobody found. Search a name, or list everyone with a warrant.</div>
+				}
+				@foreach ( var file in Me.ComputerResults )
+				{
+					<div class="file">
+						<div class="file-head">
+							<div class="file-name">@file.Name</div>
+							<div class="muted">@($"{file.Age}, {file.Phone}")</div>
+						</div>
+						@if ( !string.IsNullOrEmpty( file.Warrant ) )
+						{
+							<div class="wanted">@($"Wanted: {file.Warrant}")</div>
+						}
+						@foreach ( var record in file.Records.Take( 6 ) )
+						{
+							<div class="record">@($"{record.Date}  {record.Text} ({record.Officer})")</div>
+						}
+						@if ( file.Records.Count == 0 )
+						{
+							<div class="muted">No record.</div>
+						}
+						<div class="line">
+							@if ( string.IsNullOrEmpty( file.Warrant ) )
+							{
+								<TextEntry Value:bind=@Reason MaxLength=@(120) Placeholder="Reason for a warrant" />
+								<button class="danger" @onclick=@(() => Issue( file.Id ))>Issue warrant</button>
+							}
+							else
+							{
+								<button @onclick=@(() => Me.RequestWarrant( file.Id, "" ))>Clear warrant</button>
+							}
+						</div>
+					</div>
+				}
+			</div>
+		</div>
+	</div>
+}
+</root>
+
+@code
+{
+	string Query { get; set; } = "";
+	string Reason { get; set; } = "";
+	bool _wasShowing;
+
+	Character Me => Character.Local;
+	bool Showing => Ui.Screen == UiScreen.Computer && Me.IsValid() && Me.Can( Perm.Mdt );
+
+	void Search() => Me.RequestComputerSearch( Query ?? "" );
+
+	void ShowWanted()
+	{
+		Query = "";
+		Search();
+	}
+
+	void Issue( string id )
+	{
+		if ( string.IsNullOrWhiteSpace( Reason ) ) return;
+		Me.RequestWarrant( id, Reason );
+		Reason = "";
+	}
+
+	protected override void OnUpdate()
+	{
+		// Load the calls and the wanted list as it opens
+		if ( Showing && !_wasShowing )
+			ShowWanted();
+
+		_wasShowing = Showing;
+
+		if ( Ui.Screen == UiScreen.Computer && Me.IsValid() && (!Me.CanAct || !Me.Can( Perm.Mdt )) )
+			Ui.Close();
+	}
+
+	protected override int BuildHash() => System.HashCode.Combine( Ui.Version, Showing );
+}

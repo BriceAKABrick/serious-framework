@@ -1,0 +1,94 @@
+@import "/UI/Theme.scss";
+
+Menus
+{
+	position: absolute;
+	left: 0;
+	top: 0;
+	width: 100%;
+	height: 100%;
+	pointer-events: none;
+	align-items: center;
+	justify-content: center;
+	@include controls;
+
+	&.showing { pointer-events: all; }
+
+	.window
+	{
+		@include window;
+		width: 620px;
+		max-height: 74%;
+		&.wide { width: 780px; }
+	}
+
+	.head
+	{
+		align-items: center;
+		gap: 14px;
+		padding: 16px 16px 16px 24px;
+		border-bottom: 1px solid $line;
+		flex-shrink: 0;
+
+		.head-title { font-size: 20px; font-weight: 600; }
+		.head-info { flex-grow: 1; justify-content: flex-end; font-size: 14px; color: $muted; }
+		.close { padding: 6px; background-color: transparent; }
+	}
+
+	.body { flex-direction: column; gap: 6px; padding: 16px 24px 24px 24px; overflow-y: scroll; flex-shrink: 1; }
+
+	.item
+	{
+		align-items: center;
+		gap: 12px;
+		min-height: 54px;
+		padding: 8px 0px;
+		border-bottom: 1px solid $line;
+		flex-shrink: 0;
+
+		i { color: $muted; width: 28px; flex-shrink: 0; }
+		i.illegal { color: $bad; }
+	}
+
+	.words { flex-direction: column; flex-grow: 1; flex-shrink: 1; }
+	.name { font-size: 15px; font-weight: 600; }
+	.hint { font-size: 13px; color: $muted; white-space: normal; }
+	.price { font-weight: 600; flex-shrink: 0; }
+	.empty { color: $muted; padding: 20px 0px; }
+	.swatch { width: 28px; height: 28px; border-radius: 5px; flex-shrink: 0; }
+	.footer { padding-top: 14px; flex-shrink: 0; }
+
+	.figures { gap: 40px; padding-bottom: 12px; }
+	.figure { flex-direction: column; }
+	.big { font-size: 30px; font-weight: 700; }
+
+	.line
+	{
+		gap: 10px;
+		padding: 6px 0px;
+		align-items: center;
+		flex-shrink: 0;
+		TextEntry { flex-grow: 1; }
+	}
+
+	.columns { gap: 28px; }
+	.column { flex-direction: column; flex-grow: 1; flex-basis: 0; }
+	.column-title { font-size: 15px; font-weight: 600; color: $accent; padding: 14px 0px 4px 0px; flex-shrink: 0; }
+
+	.grid
+	{
+		flex-wrap: wrap;
+		gap: 8px;
+		padding-bottom: 8px;
+		flex-shrink: 0;
+		button { width: 48%; flex-grow: 1; justify-content: flex-start; min-height: 44px; }
+		button i { font-size: 20px; color: $accent; }
+	}
+
+	.found { font-size: 14px; }
+	.found.illegal { color: $bad; }
+
+	.help { gap: 16px; align-items: center; min-height: 34px; flex-shrink: 0; }
+	.key { min-width: 64px; justify-content: center; background-color: $raised; border-radius: 5px; padding: 4px 10px; font-size: 13px; font-weight: 700; }
+	.text { white-space: normal; color: $muted; line-height: 23px; flex-shrink: 0; }
+}

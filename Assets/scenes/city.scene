@@ -1,0 +1,154 @@
+{
+  "__guid": "298ab245-9fe0-4788-8095-68b4b1557ec8",
+  "GameObjects": [
+    {
+      "__guid": "b64253aa-647e-4c6c-88db-3c2234ac13a3",
+      "__version": 2,
+      "Flags": 0,
+      "Name": "Game",
+      "Position": "0,0,0",
+      "Rotation": "0,0,0,1",
+      "Scale": "1,1,1",
+      "Tags": "",
+      "Enabled": true,
+      "NetworkMode": 2,
+      "NetworkFlags": 0,
+      "NetworkOrphaned": 0,
+      "NetworkTransmit": true,
+      "OwnerTransfer": 1,
+      "Components": [
+        {
+          "__type": "Serious.GameManager",
+          "__guid": "27160f5f-69b4-46c7-b290-00453b17234c",
+          "__enabled": true,
+          "Flags": 0
+        },
+        {
+          "__type": "Serious.Town",
+          "__guid": "c1728d14-2e9b-4af5-ac1a-880ee20ec4b9",
+          "__enabled": true,
+          "Flags": 0
+        }
+      ],
+      "Children": []
+    },
+    {
+      "__guid": "d186b405-6c06-4caf-98e0-768261f13868",
+      "__version": 2,
+      "Flags": 0,
+      "Name": "Camera",
+      "Position": "0,0,200",
+      "Rotation": "0,0,0,1",
+      "Scale": "1,1,1",
+      "Tags": "",
+      "Enabled": true,
+      "NetworkMode": 2,
+      "NetworkFlags": 0,
+      "NetworkOrphaned": 0,
+      "NetworkTransmit": true,
+      "OwnerTransfer": 1,
+      "Components": [
+        {
+          "__type": "Sandbox.CameraComponent",
+          "__guid": "e59cbcc6-56d5-4282-abb9-cf3e8a9a3dd4",
+          "__enabled": true,
+          "Flags": 0,
+          "BackgroundColor": "0.33333,0.46275,0.52157,1",
+          "ClearFlags": "All",
+          "EnablePostProcessing": true,
+          "FieldOfView": 75,
+          "FovAxis": "Horizontal",
+          "IsMainCamera": true,
+          "Priority": 1,
+          "RenderExcludeTags": "",
+          "RenderTags": "",
+          "Viewport": "0,0,1,1",
+          "ZFar": 20000,
+          "ZNear": 4
+        }
+      ],
+      "Children": []
+    },
+    {
+      "__guid": "a50a1c9a-46e6-42b6-a2e8-eabf478af3a3",
+      "__version": 2,
+      "Flags": 0,
+      "Name": "Sun",
+      "Position": "0,0,1000",
+      "Rotation": "-0.161728993,0.390448302,0.346828997,0.837319016",
+      "Scale": "1,1,1",
+      "Tags": "light_directional,light",
+      "Enabled": true,
+      "NetworkMode": 2,
+      "NetworkFlags": 0,
+      "NetworkOrphaned": 0,
+      "NetworkTransmit": true,
+      "OwnerTransfer": 1,
+      "Components": [
+        {
+          "__type": "Sandbox.DirectionalLight",
+          "__guid": "5da23283-bf85-48db-8d85-776e63541a9d",
+          "__enabled": true,
+          "Flags": 0,
+          "FogMode": "Enabled",
+          "FogStrength": 1,
+          "LightColor": "1.35,1.22,1.02,1",
+          "ShadowCascadeCount": 4,
+          "ShadowCascadeSplitRatio": 0.91,
+          "Shadows": true,
+          "SkyColor": "0,0,0,0"
+        },
+        {
+          "__type": "Sandbox.AmbientLight",
+          "__guid": "a64374b9-6f5a-444e-aa9e-4065ee2f76e7",
+          "__enabled": true,
+          "Flags": 0,
+          "Color": "0.22,0.25,0.3,1"
+        }
+      ],
+      "Children": []
+    },
+    {
+      "__guid": "0d14e0fa-e0f0-479a-97a7-4ecaaa1a8d8f",
+      "__version": 2,
+      "Flags": 0,
+      "Name": "Sky",
+      "Position": "0,0,0",
+      "Rotation": "0,0,0,1",
+      "Scale": "1,1,1",
+      "Tags": "",
+      "Enabled": true,
+      "NetworkMode": 2,
+      "NetworkFlags": 0,
+      "NetworkOrphaned": 0,
+      "NetworkTransmit": true,
+      "OwnerTransfer": 1,
+      "Components": [
+        {
+          "__type": "Sandbox.SkyBox2D",
+          "__guid": "5eca968e-1c64-48f5-a7ca-3de5d52ef54c",
+          "__enabled": true,
+          "Flags": 0,
+          "SkyMaterial": "materials/skybox/skybox_day_01.vmat",
+          "Tint": "1,1,1,1",
+          "SkyIndirectLighting": true
+        }
+      ],
+      "Children": []
+    }
+  ],
+  "SceneProperties": {
+    "NetworkInterpolation": true,
+    "TimeScale": 1,
+    "WantsSystemScene": true,
+    "Metadata": {},
+    "NavMesh": {
+      "Enabled": false
+    }
+  },
+  "ResourceVersion": 3,
+  "Title": "City",
+  "Description": null,
+  "__references": [],
+  "__version": 3
+}

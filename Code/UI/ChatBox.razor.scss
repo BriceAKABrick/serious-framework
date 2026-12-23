@@ -1,0 +1,36 @@
+@import "/UI/Theme.scss";
+
+ChatBox
+{
+	position: absolute;
+	left: 28px;
+	bottom: 28px;
+	width: 480px;
+	flex-direction: column;
+	gap: 10px;
+	pointer-events: none;
+	font-family: $font;
+	@include controls;
+
+	&.typing { pointer-events: all; }
+
+	.lines { flex-direction: column; gap: 3px; }
+
+	.line
+	{
+		color: #fff;
+		font-size: 15px;
+		text-shadow: 0px 1px 3px #000e;
+		white-space: normal;
+
+		&.me { color: #d6a9e8; }
+		&.do { color: #9fd3c1; }
+		&.whisper { color: #a7afb8; }
+		&.yell { font-weight: 700; color: #ffd98f; }
+		&.ooc, &.looc { color: #9aa6b2; }
+		&.admin { color: $bad; }
+		&.system { color: $accent; }
+	}
+
+	TextEntry { width: 100%; background-color: $panel; }
+}

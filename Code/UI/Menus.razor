@@ -1,0 +1,426 @@
+@using Sandbox;
+@using Sandbox.UI;
+@inherits PanelComponent
+@namespace Serious
+
+<root class="@(Showing ? "showing" : "")">
+@if ( Showing )
+{
+	<div class="window @(Ui.Screen == UiScreen.Stash || Ui.Screen == UiScreen.Inventory ? "wide" : "")">
+		<div class="head">
+			<div class="head-title">@Title()</div>
+			<div class="head-info">@Info()</div>
+			<button class="close" @onclick=@(() => Ui.Close())><i>close</i></button>
+		</div>
+		<div class="body">
+		@if ( Ui.Screen == UiScreen.Inventory )
+		{
+				@if ( Data.Items.Count == 0 )
+				{
+					<div class="empty">Your pockets are empty.</div>
+				}
+				@for ( var i = 0; i < Data.Items.Count; i++ )
+				{
+					var index = i;
+					var stack = Data.Items[i];
+					var item = stack.Info();
+					<div class="item">
+						<i class="@(item?.Illegal == true ? "illegal" : "")">@(item?.Icon ?? "help")</i>
+						<div class="words">
+							<div class="name">@StackName( stack )</div>
+							<div class="hint">@Describe( stack )</div>
+						</div>
+						@if ( item?.CanUse == true )
+						{
+							<button class="primary" @onclick=@(() => Me.RequestUse( index, stack.Id ))>@(Me.EquippedId == stack.Id ? "Put away" : item.UseLabel)</button>
+						}
+						@if ( stack.Meta != Character.IssuedMeta )
+						{
+							<button @onclick=@(() => Me.RequestDrop( index, stack.Id, 1 ))>Drop</button>
+							@if ( stack.Count > 1 )
+							{
+								<button @onclick=@(() => Me.RequestDrop( index, stack.Id, stack.Count ))>Drop all</button>
+							}
+						}
+					</div>
+				}
+				<div class="footer">
+					<button @onclick=@(() => { Ui.Close(); Me.RequestLeave(); })>Switch character</button>
+				</div>
+		}
+
+		@if ( Ui.Screen == UiScreen.Shop )
+		{
+				@foreach ( var (id, price) in Shop?.Stock ?? new() )
+				{
+					var item = Items.Get( id );
+					if ( item is null ) continue;
+					<div class="item">
+						<i>@item.Icon</i>
+						<div class="words">
+							<div class="name">@item.Name</div>
+							<div class="hint">@item.Description</div>
+						</div>
+						<div class="price">@(price > 0 ? Money( price ) : "Free")</div>
+						<button class="primary" @onclick=@(() => Buy( id, 1 ))>@(price > 0 ? "Buy" : "Take")</button>
+						@if ( item.MaxStack > 5 )
+						{
+							<button @onclick=@(() => Buy( id, 10 ))>10</button>
+						}
+					</div>
+				}
+		}
+
+		@if ( Ui.Screen == UiScreen.Bank )
+		{
+				<div class="figures">
+					<div class="figure"><div class="hint">Bank</div><div class="big">@Money( Data.Bank )</div></div>
+					<div class="figure"><div class="hint">Cash</div><div class="big">@Money( Data.Cash )</div></div>
+				</div>
+				<div class="line">
+					<TextEntry Value:bind=@Amount Numeric=@true Placeholder="Amount" />
+					<button class="primary" @onclick=@(() => Bank( true ))>Deposit</button>
+					<button class="primary" @onclick=@(() => Bank( false ))>Withdraw</button>
+				</div>
+				<div class="line">
+					<button @onclick=@(() => Me.RequestBank( Ui.Station?.StationId, Data.Cash, true ))>Deposit everything</button>
+				</div>
+		}
+
+		@if ( Ui.Screen == UiScreen.JobCenter )
+		{
+				@foreach ( var job in Jobs.All )
+				{
+					<div class="item">
+						<i style="color: @job.Color.Hex;">@job.Icon</i>
+						<div class="words">
+							<div class="name">@job.Name</div>
+							<div class="hint">@job.Description</div>
+						</div>
+						@if ( Me.JobId == job.Id )
+						{
+							<div class="price">Your job</div>
+						}
+						else
+						{
+							<button class="primary @(CanTake( job ) ? "" : "off")" @onclick=@(() => Me.RequestJob( Ui.Station?.StationId, job.Id ))>@(CanTake( job ) ? "Sign on" : "By hire only")</button>
+						}
+					</div>
+				}
+		}
+
+		@if ( Ui.Screen == UiScreen.Dealership )
+		{
+				@foreach ( var model in VehicleModels.All.Where( x => x.Price > 0 ).OrderBy( x => x.Price ) )
+				{
+					<div class="item">
+						<div class="swatch" style="background-color: @model.Color.Hex;"></div>
+						<div class="words">
+							<div class="name">@model.Name</div>
+							<div class="hint">@($"Top speed {model.TopSpeed:0} mph")</div>
+						</div>
+						<div class="price">@Money( model.Price )</div>
+						<button class="primary" @onclick=@(() => Me.RequestBuyVehicle( Ui.Station?.StationId, model.Id ))>Buy</button>
+					</div>
+				}
+		}
+
+		@if ( Ui.Screen == UiScreen.Garage )
+		{
+				@if ( Garage is { } garage && !string.IsNullOrEmpty( garage.JobId ) )
+				{
+					@foreach ( var id in Jobs.Get( garage.JobId )?.Vehicles ?? new() )
+					{
+						<div class="item">
+							<i>directions_car</i>
+							<div class="words"><div class="name">@(VehicleModels.Get( id )?.Name ?? id)</div></div>
+							<button class="primary" @onclick=@(() => TakeCar( id ))>Take out</button>
+						</div>
+					}
+				}
+				else
+				{
+					@if ( Data.Vehicles.Count == 0 )
+					{
+						<div class="empty">You don't own a vehicle. The dealership is a few doors west.</div>
+					}
+					@foreach ( var owned in Data.Vehicles )
+					{
+						<div class="item">
+							<i>directions_car</i>
+							<div class="words">
+								<div class="name">@(VehicleModels.Get( owned.Model )?.Name ?? owned.Model)</div>
+								<div class="hint">@(owned.Impounded ? $"{owned.Plate}. Impounded, $250 to get it back." : owned.Plate)</div>
+							</div>
+							<button class="primary" @onclick=@(() => TakeCar( owned.Plate ))>Take out</button>
+						</div>
+					}
+				}
+				<div class="footer">
+					<button @onclick=@(() => { Me.RequestStoreVehicle( Ui.Station?.StationId ); Ui.Close(); })>Put away the car outside</button>
+				</div>
+		}
+
+		@if ( Ui.Screen == UiScreen.Stash )
+		{
+				<div class="columns">
+					<div class="column">
+						<div class="column-title">Your pockets</div>
+						@for ( var i = 0; i < Data.Items.Count; i++ )
+						{
+							var index = i;
+							var stack = Data.Items[i];
+							<div class="item">
+								<div class="words"><div class="name">@StackName( stack )</div></div>
+								<button @onclick=@(() => Me.RequestStash( Ui.Station?.StationId, index, stack.Id, true ))>Store</button>
+							</div>
+						}
+					</div>
+					<div class="column">
+						<div class="column-title">Stash</div>
+						@for ( var i = 0; i < Me.Stash.Count; i++ )
+						{
+							var index = i;
+							var stack = Me.Stash[i];
+							<div class="item">
+								<div class="words"><div class="name">@StackName( stack )</div></div>
+								<button @onclick=@(() => Me.RequestStash( Ui.Station?.StationId, index, stack.Id, false ))>Take</button>
+							</div>
+						}
+					</div>
+				</div>
+		}
+
+		@if ( Ui.Screen == UiScreen.Door )
+		{
+				@if ( Ui.Door.IsValid() )
+				{
+					<div class="grid">
+						<button @onclick=@(() => UseDoor( "open" ))>@(Ui.Door.IsOpen ? "Close the door" : "Open the door")</button>
+						@if ( string.IsNullOrEmpty( Ui.Door.OwnerId ) )
+						{
+							<button class="primary" @onclick=@(() => UseDoor( "buy" ))>@($"Buy for {Money( Ui.Door.Price )}")</button>
+						}
+						else
+						{
+							<button @onclick=@(() => UseDoor( "lock" ))>@(Ui.Door.IsLocked ? "Unlock" : "Lock")</button>
+							<button class="danger" @onclick=@(() => UseDoor( "sell" ))>@($"Sell for {Money( Ui.Door.Price / 2 )}")</button>
+						}
+					</div>
+				}
+		}
+
+		@if ( Ui.Screen == UiScreen.Person )
+		{
+				@if ( Them.IsValid() )
+				{
+					<div class="grid">
+						<button @onclick=@(() => Act( "introduce" ))><i>handshake</i>Introduce yourself</button>
+						<button @onclick=@(() => Act( "share_number" ))><i>contact_phone</i>Give your number</button>
+						<button @onclick=@(() => Act( "treat" ))><i>healing</i>Bandage them</button>
+						@if ( Them.IsDowned )
+						{
+							<button @onclick=@(() => Act( "revive" ))><i>medical_services</i>Revive</button>
+						}
+						@if ( Me.Can( Perm.Cuff ) )
+						{
+							<button @onclick=@(() => Act( "cuff" ))><i>link</i>@(Them.IsCuffed ? "Take off handcuffs" : "Handcuff")</button>
+						}
+						@if ( Me.Can( Perm.Cuff ) || Me.Can( Perm.Revive ) )
+						{
+							<button @onclick=@(() => Act( "escort" ))><i>directions_walk</i>@(Them.EscortedBy == Me ? "Let go" : "Take by the arm")</button>
+							<button @onclick=@(() => Act( "vehicle" ))><i>airport_shuttle</i>Put in vehicle</button>
+						}
+						@if ( Me.Can( Perm.Search ) )
+						{
+							<button @onclick=@(() => Act( "search" ))><i>search</i>Search</button>
+							<button @onclick=@(() => Act( "seize" ))><i>front_hand</i>Seize illegal items</button>
+						}
+					</div>
+
+					<div class="line">
+						<TextEntry Value:bind=@Amount Numeric=@true Placeholder="Amount" />
+						<button @onclick=@GiveCash>Give cash</button>
+						@if ( Me.Can( Perm.Fine ) )
+						{
+							<button @onclick=@(() => Me.RequestFine( Them, Number( Amount ), Reason ))>Fine</button>
+						}
+						@if ( Me.Can( Perm.Jail ) )
+						{
+							<button class="danger" @onclick=@(() => { Me.RequestJail( Them, Number( Amount ), Reason ); Ui.Close(); })>Jail, minutes</button>
+						}
+					</div>
+					@if ( Me.Can( Perm.Fine ) || Me.Can( Perm.Jail ) )
+					{
+						<TextEntry Value:bind=@Reason MaxLength=@(120) Placeholder="What for? This goes on their record." />
+					}
+
+					@if ( Me.Can( Perm.Search ) && Me.LastSearch is { } search && Searched == Them )
+					{
+						<div class="column-title">@($"{search.Name} is carrying {Money( search.Cash )} in cash and:")</div>
+						@foreach ( var stack in search.Items )
+						{
+							<div class="found @(stack.Info()?.Illegal == true ? "illegal" : "")">@StackName( stack )</div>
+						}
+					}
+
+					<div class="column-title">Give them something</div>
+					@for ( var i = 0; i < Data.Items.Count; i++ )
+					{
+						var index = i;
+						var stack = Data.Items[i];
+						if ( stack.Meta == Character.IssuedMeta ) continue;
+						<div class="item">
+							<div class="words"><div class="name">@StackName( stack )</div></div>
+							<button @onclick=@(() => Me.RequestGiveItem( Them, index, stack.Id, 1 ))>Give one</button>
+						</div>
+					}
+				}
+		}
+
+		@if ( Ui.Screen == UiScreen.Help )
+		{
+				@foreach ( var (key, what) in Keys )
+				{
+					<div class="help"><div class="key">@key</div><div>@what</div></div>
+				}
+				<div class="column-title">Getting started</div>
+				<div class="text">Go to City Hall and sign on as a courier. Clock in at the depot across the road, collect a parcel, and follow the marker. Save up for a car.</div>
+				<div class="column-title">The rules that make it work</div>
+				<div class="text">Stay in character. Value your life: do what someone holding a gun says. Don't hurt people without a reason your character would have. Only use what your character has seen or been told. If you wake up in hospital, you've forgotten how you got there.</div>
+		}
+		</div>
+	</div>
+}
+</root>
+
+@code
+{
+	string Amount { get; set; } = "";
+	string Reason { get; set; } = "";
+	Character Searched { get; set; }
+	UiScreen _last;
+
+	static readonly (string, string)[] Keys =
+	{
+		("E", "Use, talk to, get in and out of vehicles"),
+		("TAB", "Inventory"),
+		("T", "Chat. Type /help for commands"),
+		("M", "Phone"),
+		("L", "Lock or unlock your nearest vehicle"),
+		("V", "Voice"),
+		("B", "First or third person"),
+		("N", "Police computer, on duty"),
+		("F", "Siren, in emergency vehicles"),
+		("SPACE", "Handbrake, and the timing game when picking locks or repairing")
+	};
+
+	Character Me => Character.Local;
+	Character Them => Ui.Person;
+	Character.PrivateState Data => Me.Private;
+	ShopInfo Shop => Shops.Get( (Ui.Station as ShopStation)?.ShopId );
+	GarageStation Garage => Ui.Station as GarageStation;
+
+	bool Showing => Me.IsValid() && Me.HasCharacter && Ui.Screen is UiScreen.Inventory or UiScreen.Shop or UiScreen.Bank
+		or UiScreen.JobCenter or UiScreen.Dealership or UiScreen.Garage or UiScreen.Stash or UiScreen.Person or UiScreen.Door or UiScreen.Help;
+
+	static string Money( int amount ) => $"${amount:n0}";
+	static int Number( string text ) => int.TryParse( text, out var number ) ? Math.Max( 0, number ) : 0;
+
+	string Title() => Ui.Screen switch
+	{
+		UiScreen.Inventory => "Inventory",
+		UiScreen.Person => Me.NameFor( Them ),
+		UiScreen.Door => Ui.Door?.Address ?? "",
+		UiScreen.Shop => Shop?.Name ?? "Shop",
+		UiScreen.Help => "How to play",
+		_ => Ui.Station?.Title ?? ""
+	};
+
+	string Info() => Ui.Screen switch
+	{
+		UiScreen.Inventory or UiScreen.Stash => $"{Data.Weight():0.0} of {Data.MaxWeight:0} kg",
+		UiScreen.Shop or UiScreen.Dealership => $"{Money( Data.Cash )} cash, {Money( Data.Bank )} in the bank",
+		_ => ""
+	};
+
+	static string StackName( ItemStack stack )
+	{
+		var name = stack.Info()?.Name ?? stack.Id;
+		return stack.Count > 1 ? $"{name} ({stack.Count:n0})" : name;
+	}
+
+	static string Describe( ItemStack stack )
+	{
+		if ( stack.Meta == Character.IssuedMeta ) return "Lent to you by your job. Goes back when you clock out.";
+
+		var text = stack.Info()?.Description ?? "";
+		return string.IsNullOrEmpty( stack.Meta ) ? text : $"{stack.Meta}. {text}";
+	}
+
+	bool CanTake( JobInfo job ) => !job.Whitelisted || Config.OpenJobs || Data.HiredFor.Contains( job.Id );
+
+	void Buy( string id, int count ) => Me.RequestBuy( Ui.Station?.StationId, id, count );
+
+	void Bank( bool deposit )
+	{
+		Me.RequestBank( Ui.Station?.StationId, Number( Amount ), deposit );
+		Amount = "";
+	}
+
+	void TakeCar( string id )
+	{
+		Me.RequestTakeVehicle( Ui.Station?.StationId, id );
+		Ui.Close();
+	}
+
+	void UseDoor( string action )
+	{
+		Me.RequestDoor( Ui.Door, action );
+		Ui.Close();
+	}
+
+	void GiveCash()
+	{
+		Me.RequestGiveCash( Them, Number( Amount ) );
+		Amount = "";
+	}
+
+	void Act( string action )
+	{
+		if ( action is "search" or "seize" )
+			Searched = Them;
+
+		Me.RequestPersonAction( Them, action );
+
+		if ( action is "escort" or "vehicle" or "revive" or "introduce" or "share_number" )
+			Ui.Close();
+	}
+
+	protected override void OnUpdate()
+	{
+		if ( _last != Ui.Screen )
+		{
+			_last = Ui.Screen;
+			Amount = "";
+			Reason = "";
+		}
+
+		if ( !Showing ) return;
+
+		// Close by itself when you walk away, get knocked out, or the thing disappears
+		var gone = Ui.Screen switch
+		{
+			UiScreen.Person => !Them.IsValid() || !Them.HasCharacter || !Me.IsNear( Them, 200 ),
+			UiScreen.Door => !Ui.Door.IsValid() || !Me.IsNear( Ui.Door, 260 ),
+			UiScreen.Inventory or UiScreen.Help => false,
+			_ => !Ui.Station.IsValid() || !Me.IsNear( Ui.Station, Station.Reach )
+		};
+
+		if ( gone || (!Me.CanAct && Ui.Screen != UiScreen.Help) )
+			Ui.Close();
+	}
+
+	protected override int BuildHash() => System.HashCode.Combine( Ui.Version, Me?.EquippedId, Me?.JobId, Me?.OnDuty,
+		System.HashCode.Combine( Them?.IsCuffed, Them?.IsDowned, Them?.EscortedBy, Ui.Door?.IsLocked, Ui.Door?.IsOpen, Ui.Door?.OwnerId ) );
+}

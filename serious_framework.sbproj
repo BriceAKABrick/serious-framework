@@ -1,0 +1,27 @@
+{
+  "Title": "Serious Framework",
+  "Type": "game",
+  "Org": "local",
+  "Ident": "serious_framework",
+  "Schema": 1,
+  "IncludeSourceFiles": false,
+  "Resources": "*.sfitem\n*.sfjob\nsounds/serious/*.sound\nweapons/usp/*\nweapons/crowbar/*\nmodels/citizen_props/*",
+  "PublishUsedAssetsOnly": true,
+  "PackageReferences": [],
+  "EditorReferences": null,
+  "Mounts": null,
+  "IsStandaloneOnly": false,
+  "Metadata": {
+    "MaxPlayers": 64,
+    "MinPlayers": 1,
+    "TickRate": 50,
+    "GameNetworkType": "Multiplayer",
+    "MapSelect": "Hidden",
+    "MapList": [],
+    "RankType": "None",
+    "PerMapRanking": false,
+    "LeaderboardType": "None",
+    "CsProjName": "",
+    "StartupScene": "scenes/city.scene"
+  }
+}

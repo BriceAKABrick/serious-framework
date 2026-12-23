@@ -1,0 +1,219 @@
+@import "/UI/Theme.scss";
+
+Hud
+{
+	position: absolute;
+	left: 0;
+	top: 0;
+	width: 100%;
+	height: 100%;
+	pointer-events: none;
+	font-family: $font;
+	font-size: 15px;
+	color: $text;
+	text-shadow: 0px 1px 3px #000c;
+	@include controls;
+
+	.plate
+	{
+		position: absolute;
+		flex-direction: column;
+		align-items: center;
+		transform: translate( -50%, -100% );
+
+		.plate-name { font-size: 15px; font-weight: 600; white-space: nowrap; }
+		.plate-status { font-size: 13px; color: $accent; }
+		&.bad .plate-name { color: $bad; }
+	}
+
+	.marker
+	{
+		position: absolute;
+		flex-direction: column;
+		align-items: center;
+		transform: translate( -50%, -100% );
+		color: $accent;
+
+		i { font-size: 34px; }
+		.marker-text { max-width: 220px; font-size: 13px; text-align: center; }
+		.marker-distance { font-size: 13px; font-weight: 600; }
+		&.call { color: $police; }
+	}
+
+	.notices
+	{
+		position: absolute;
+		right: 28px;
+		top: 28px;
+		width: 340px;
+		flex-direction: column;
+		gap: 8px;
+
+		.notice
+		{
+			background-color: $panel;
+			border-radius: 8px;
+			padding: 12px 14px;
+			gap: 12px;
+			align-items: center;
+			text-shadow: none;
+
+			i { color: $accent; flex-shrink: 0; }
+			.notice-text { flex-grow: 1; flex-shrink: 1; }
+			&.bad i { color: $bad; }
+			&.call i { color: $police; }
+		}
+	}
+
+	.objective
+	{
+		position: absolute;
+		left: 28px;
+		top: 28px;
+		gap: 10px;
+		align-items: center;
+		background-color: $panel;
+		border-radius: 8px;
+		padding: 12px 16px;
+		text-shadow: none;
+		i { color: $accent; }
+	}
+
+	.status
+	{
+		position: absolute;
+		right: 28px;
+		bottom: 28px;
+		width: 230px;
+		flex-direction: column;
+		gap: 8px;
+
+		.money { justify-content: space-between; align-items: flex-end; }
+		.cash { font-size: 24px; font-weight: 700; }
+		.job { font-size: 13px; font-weight: 600; }
+
+		.health
+		{
+			height: 8px;
+			border-radius: 4px;
+			background-color: #0009;
+			overflow: hidden;
+			.health-fill { height: 100%; background-color: $good; border-radius: 4px; }
+			.health-fill.low { background-color: $bad; }
+		}
+	}
+
+	.car
+	{
+		position: absolute;
+		right: 28px;
+		bottom: 104px;
+		width: 230px;
+		align-items: flex-end;
+		gap: 6px;
+
+		.speed { font-size: 52px; font-weight: 700; line-height: 48px; }
+		.unit { font-size: 13px; color: $muted; padding-bottom: 5px; }
+		.car-info { flex-direction: column; flex-grow: 1; align-items: flex-end; font-size: 13px; }
+		.muted { color: $muted; }
+		.bad { color: $bad; }
+	}
+
+	.tip
+	{
+		position: absolute;
+		left: 50%;
+		top: 62%;
+		transform: translate( -50%, 0 );
+		background-color: $panel;
+		border-radius: 8px;
+		padding: 10px 16px 10px 10px;
+		gap: 12px;
+		align-items: center;
+		text-shadow: none;
+
+		.key
+		{
+			width: 34px;
+			height: 34px;
+			border-radius: 6px;
+			background-color: $accent;
+			color: $accent-text;
+			font-weight: 700;
+			align-items: center;
+			justify-content: center;
+		}
+
+		.tip-words { flex-direction: column; }
+		.tip-title { font-weight: 600; }
+		.tip-hint { font-size: 13px; color: $muted; }
+	}
+
+	.crosshair
+	{
+		position: absolute;
+		left: 50%;
+		top: 50%;
+		width: 5px;
+		height: 5px;
+		border-radius: 3px;
+		transform: translate( -50%, -50% );
+		background-color: #fff;
+	}
+
+	.held { position: absolute; right: 28px; bottom: 82px; width: 230px; justify-content: flex-end; font-size: 13px; }
+
+	.skill
+	{
+		position: absolute;
+		left: 50%;
+		bottom: 22%;
+		width: 420px;
+		transform: translate( -50%, 0 );
+		flex-direction: column;
+		align-items: center;
+		gap: 10px;
+		background-color: $panel;
+		border-radius: 10px;
+		padding: 18px 22px;
+		text-shadow: none;
+
+		.skill-title { font-size: 17px; font-weight: 600; }
+		.skill-bar { width: 100%; height: 26px; background-color: #0c0e11; border-radius: 5px; position: relative; }
+		.skill-zone { position: absolute; top: 0; height: 100%; background-color: $accent; border-radius: 3px; }
+		.skill-needle { position: absolute; top: -5px; width: 4px; height: 36px; background-color: #fff; border-radius: 2px; }
+		.skill-hint { font-size: 13px; color: $muted; }
+	}
+
+	.banner
+	{
+		position: absolute;
+		left: 50%;
+		top: 28px;
+		transform: translate( -50%, 0 );
+		gap: 10px;
+		align-items: center;
+		background-color: $panel;
+		border-radius: 8px;
+		padding: 12px 18px;
+		text-shadow: none;
+		i { color: $accent; }
+	}
+
+	.downed
+	{
+		position: absolute;
+		left: 0;
+		top: 0;
+		width: 100%;
+		height: 100%;
+		flex-direction: column;
+		align-items: center;
+		justify-content: center;
+		gap: 10px;
+		text-align: center;
+		background-image: radial-gradient( #20040280, #160201f2 );
+		font-size: 17px;
+		.downed-title { font-size: 40px; font-weight: 700; }
+	}
+}

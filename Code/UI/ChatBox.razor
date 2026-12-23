@@ -1,0 +1,84 @@
+@using Sandbox;
+@using Sandbox.UI;
+@inherits PanelComponent
+@namespace Serious
+
+<root class="@(Typing ? "typing" : "")">
+	<div class="lines">
+		@foreach ( var line in Visible() )
+		{
+			<div class="line @line.Channel">@Format( line )</div>
+		}
+	</div>
+	@if ( Typing )
+	{
+		<TextEntry @ref=Entry Value:bind=@Draft MaxLength=@(250) Placeholder="Say something, or type /help" onsubmit=@Send onblur=@Stop />
+	}
+</root>
+
+@code
+{
+	TextEntry Entry { get; set; }
+	string Draft { get; set; } = "";
+	bool _focused;
+
+	bool Typing => Ui.Screen == UiScreen.Chat;
+
+	IEnumerable<Ui.ChatLine> Visible()
+	{
+		return Typing ? Ui.ChatLines.TakeLast( 12 ) : Ui.ChatLines.Where( x => x.Age < 12 ).TakeLast( 8 );
+	}
+
+	static string Format( Ui.ChatLine line ) => line.Channel switch
+	{
+		"me" => $"{line.Name} {line.Text}",
+		"do" => $"{line.Text} ({line.Name})",
+		"whisper" => $"{line.Name} whispers: {line.Text}",
+		"yell" => $"{line.Name} yells: {line.Text}",
+		"looc" => $"[Nearby OOC] {line.Name}: {line.Text}",
+		"ooc" => $"[OOC] {line.Name}: {line.Text}",
+		"admin" => $"[{line.Name}] {line.Text}",
+		"system" => line.Text,
+		_ => $"{line.Name}: {line.Text}"
+	};
+
+	void Send()
+	{
+		var text = Draft?.Trim() ?? "";
+		Draft = "";
+
+		if ( text.Length > 0 )
+			Character.Local?.RequestChat( text );
+
+		Stop();
+	}
+
+	void Stop()
+	{
+		_focused = false;
+		if ( Typing )
+			Ui.Close();
+	}
+
+	protected override void OnUpdate()
+	{
+		var me = Character.Local;
+		if ( !me.IsValid() || !me.HasCharacter ) return;
+
+		if ( !Ui.IsOpen && Input.Pressed( "Chat" ) )
+		{
+			Draft = "";
+			_focused = false;
+			Ui.Open( UiScreen.Chat );
+		}
+
+		// The box only exists once the panel has redrawn, so focus it the first frame it's there
+		if ( Typing && !_focused && Entry.IsValid() )
+		{
+			Entry.Focus();
+			_focused = true;
+		}
+	}
+
+	protected override int BuildHash() => System.HashCode.Combine( Ui.Version, Typing, (int)RealTime.Now );
+}

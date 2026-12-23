@@ -1,0 +1,168 @@
+@using Sandbox;
+@using Sandbox.UI;
+@inherits PanelComponent
+@namespace Serious
+
+<root class="@(Showing ? "showing" : "")">
+@if ( Showing )
+{
+	<div class="phone">
+		<div class="top">
+			@if ( Page != "home" )
+			{
+				<button class="back" @onclick=@Back><i>arrow_back</i></button>
+			}
+			<div class="top-title">@Title()</div>
+			<div class="top-number">@Data.Phone</div>
+		</div>
+
+		<div class="page">
+		@if ( Page == "home" )
+		{
+				<button class="app" @onclick=@(() => Go( "messages" ))><i>chat</i><div>Messages</div></button>
+				<button class="app" @onclick=@(() => Go( "contacts" ))><i>contacts</i><div>Contacts</div></button>
+				<button class="app" @onclick=@(() => Go( "bank" ))><i>account_balance</i><div>Bank</div></button>
+				<button class="app" @onclick=@(() => Go( "emergency" ))><i>emergency</i><div>911</div></button>
+		}
+
+		@if ( Page == "messages" )
+		{
+				@if ( Threads().Count == 0 )
+				{
+					<div class="empty">No messages yet. Pick someone in Contacts to text them.</div>
+				}
+				@foreach ( var number in Threads() )
+				{
+					<button class="row" @onclick=@(() => OpenThread( number ))>
+						<div class="row-name">@Me.ContactName( number )</div>
+						<div class="row-hint">@(Data.Messages.LastOrDefault( x => x.Number == number )?.Text)</div>
+					</button>
+				}
+		}
+
+		@if ( Page == "thread" )
+		{
+				<div class="thread">
+					@foreach ( var message in Data.Messages.Where( x => x.Number == Number ).TakeLast( 20 ) )
+					{
+						<div class="bubble @(message.Mine ? "mine" : "")">@message.Text</div>
+					}
+				</div>
+				<div class="line">
+					<TextEntry Value:bind=@Draft MaxLength=@(250) Placeholder="Text message" onsubmit=@SendText />
+					<button class="primary" @onclick=@SendText><i>send</i></button>
+				</div>
+		}
+
+		@if ( Page == "contacts" )
+		{
+				@foreach ( var contact in Data.Contacts.OrderBy( x => x.Name ) )
+				{
+					<button class="row" @onclick=@(() => OpenThread( contact.Number ))>
+						<div class="row-name">@contact.Name</div>
+						<div class="row-hint">@contact.Number</div>
+					</button>
+				}
+				<div class="label">Add someone by number</div>
+				<TextEntry Value:bind=@Name MaxLength=@(30) Placeholder="Name" />
+				<TextEntry Value:bind=@Number MaxLength=@(12) Placeholder="555-0123" />
+				<button class="primary" @onclick=@AddContact>Add contact</button>
+		}
+
+		@if ( Page == "bank" )
+		{
+				<div class="balance">@($"${Data.Bank:n0}")</div>
+				<div class="label">Send money</div>
+				<TextEntry Value:bind=@Number MaxLength=@(12) Placeholder="Their phone number" />
+				<TextEntry Value:bind=@Amount Numeric=@true Placeholder="Amount" />
+				<button class="primary" @onclick=@SendMoney>Send</button>
+		}
+
+		@if ( Page == "emergency" )
+		{
+				<div class="label">What's happening? They'll see where you are.</div>
+				<TextEntry Value:bind=@Draft MaxLength=@(150) Placeholder="Someone's been shot outside the bank" />
+				<button class="primary" @onclick=@(() => Call( false ))>Call the police</button>
+				<button class="primary" @onclick=@(() => Call( true ))>Call an ambulance</button>
+		}
+		</div>
+	</div>
+}
+</root>
+
+@code
+{
+	string Page { get; set; } = "home";
+	string Number { get; set; } = "";
+	string Name { get; set; } = "";
+	string Amount { get; set; } = "";
+	string Draft { get; set; } = "";
+
+	Character Me => Character.Local;
+	Character.PrivateState Data => Me.Private;
+	bool Showing => Ui.Screen == UiScreen.Phone && Me.IsValid() && Me.HasCharacter;
+
+	string Title() => Page switch
+	{
+		"messages" => "Messages",
+		"thread" => Me.ContactName( Number ),
+		"contacts" => "Contacts",
+		"bank" => "Bank",
+		"emergency" => "911",
+		_ => "Phone"
+	};
+
+	/// <summary>Everyone we've texted with, newest first.</summary>
+	List<string> Threads() => Data.Messages.AsEnumerable().Reverse().Select( x => x.Number ).Distinct().ToList();
+
+	void Go( string page )
+	{
+		Page = page;
+		Draft = "";
+		Amount = "";
+		Name = "";
+		if ( page != "thread" ) Number = "";
+	}
+
+	void Back() => Go( Page == "thread" ? "messages" : "home" );
+
+	void OpenThread( string number )
+	{
+		Number = number;
+		Go( "thread" );
+	}
+
+	void SendText()
+	{
+		if ( string.IsNullOrWhiteSpace( Draft ) ) return;
+		Me.RequestText( Number, Draft );
+		Draft = "";
+	}
+
+	void AddContact()
+	{
+		Me.RequestAddContact( Name, Number );
+		Go( "contacts" );
+	}
+
+	void SendMoney()
+	{
+		if ( !int.TryParse( Amount, out var amount ) || amount <= 0 ) return;
+		Me.RequestTransfer( Number, amount );
+		Amount = "";
+	}
+
+	void Call( bool medical )
+	{
+		Me.RequestEmergency( Draft, medical );
+		Go( "home" );
+	}
+
+	protected override void OnUpdate()
+	{
+		if ( Showing && !Me.CanAct )
+			Ui.Close();
+	}
+
+	protected override int BuildHash() => System.HashCode.Combine( Ui.Version, Page, Number );
+}
