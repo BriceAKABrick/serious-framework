@@ -300,7 +300,7 @@ public sealed partial class Character
 
 		static float Weigh( Dictionary<string, int> items ) => items.Sum( x => (Items.Get( x.Key )?.Weight ?? 0) * x.Value );
 
-		if ( CarriedWeight() - Weigh( recipe.Needs ) + Weigh( recipe.Makes ) > Config.MaxWeight + 0.001f )
+		if ( CarriedWeight() - Weigh( recipe.Needs ) + Weigh( recipe.Makes ) > CarryLimit() + 0.001f )
 		{
 			Notify( "You couldn't carry it", "error" );
 			return false;

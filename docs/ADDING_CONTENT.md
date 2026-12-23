@@ -175,6 +175,7 @@ Hooks.Trading.Add( trade =>
 | Hook | When | Can be stopped with `Cancel()` |
 |---|---|---|
 | `ServerStarted`, `EveryMinute` | | |
+| `Dispatch` | Before a call goes out to the police | Yes |
 | `CharacterCreated`, `CharacterLoaded`, `CharacterLeaving` | | |
 | `EverySecond` | For each person playing | |
 | `JobChanged`, `DutyChanged` | | |
@@ -219,6 +220,41 @@ Statuses.Add( new StatusInfo
 
 Change it with `who.AddStatus( "stress", 10 )`. Hunger and thirst are in `Content/DefaultNeeds.cs`.
 
+## Something hidden that moves
+
+```csharp
+HiddenPlaces.Add( new HiddenPlaceInfo
+{
+	Id = "still",
+	Name = "Moonshine still",
+	Rumour = "somebody making moonshine",
+	Supply = 30,               // runs out, and comes back when it moves
+	PerPerson = 10,            // the most one person gets before then
+	Build = place =>
+	{
+		HiddenPlaces.Prop( place, "models/sbox/warehouse/oil_drums/oil_drum_a.vmdl", Vector3.Zero );
+		HiddenPlaces.Place<MyStillStation>( place, "still", "Still", "liquor", "Fill a jar", Vector3.Zero, new Vector3( 28, 28, 38 ) );
+	}
+} );
+```
+
+Inherit the station from `HiddenStation`, and police can shut it down without any more work. The man in the coat sells
+tips about it, and burner phones hear when it moves. `Content/Underworld.cs` has fields, a lab and buyers to copy.
+
+It goes wherever there's a `Hidden Spot` in the map. With fewer than five of those, the starter city uses its own list,
+and any other map gets searched for open ground.
+
+To sell something on the black market, add it in `Register`: `BlackMarket.Goods["my_item"] = 5000`. Give your class an
+`Order` above 1.
+
+## A skill
+
+```csharp
+Skills.Add( new SkillInfo { Id = "fishing", Name = "Fishing", Description = "Bigger fish." } );
+```
+
+`who.AddExperience( "fishing", 5 )` raises it, and `who.GetSkill( "fishing" )` is the level, from 0 to 20.
+
 ## Finding mistakes
 
 The server looks for mistakes when it starts and prints them in the console: a shop selling an item that doesn't exist,
@@ -261,6 +297,8 @@ furniture is props, and the parts the game uses are components you can move, cop
 | `Home For Sale` | A front door that can be bought. Give it an unused `PropertyId`, and put a `StashStation` with the same one inside |
 | Any `Station` | A counter, cash machine, locker or mailbox |
 | `CraftingStation`, `GatherStation` | A bench to make things at, and somewhere to get raw materials |
+| `Hidden Spot` | Somewhere fields, labs, dealers and the black market can turn up |
+| `SiteTaskStation`, `TrashBinStation`, `TrashDumpStation`, `VaultStation` | For construction, trash collection and the bank job |
 | `Clerk` | Somebody standing behind a counter. Only for looks |
 | `Greenery` | A tree or a pot plant, any height |
 

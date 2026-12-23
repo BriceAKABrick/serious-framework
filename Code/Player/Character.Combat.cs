@@ -12,7 +12,7 @@ public sealed partial class Character
 	{
 		var weapon = Items.Get( EquippedId )?.Weapon;
 		if ( weapon is null || !CanAct || IsSeated || Ui.IsOpen || SkillCheck.Active ) return;
-		if ( !Input.Pressed( "attack1" ) || _sinceLocalShot < weapon.Cooldown ) return;
+		if ( !(weapon.Automatic ? Input.Down( "attack1" ) : Input.Pressed( "attack1" )) || _sinceLocalShot < weapon.Cooldown ) return;
 
 		_sinceLocalShot = 0;
 

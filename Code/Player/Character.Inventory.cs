@@ -3,6 +3,9 @@ namespace Serious;
 /// <summary>Pockets and money.</summary>
 public sealed partial class Character
 {
+	/// <summary>Server: how much they can carry, with whatever helps them do it.</summary>
+	public float CarryLimit() => Config.MaxWeight + (Data?.Items.Select( x => x.Id ).Distinct().Sum( x => Items.Get( x )?.CarryBonus ?? 0 ) ?? 0);
+
 	public float CarriedWeight() => Data?.Items.Sum( x => x.TotalWeight() ) ?? 0;
 
 	/// <summary>How many of an item they're carrying. Works on the server and on the player's own machine.</summary>
@@ -13,7 +16,7 @@ public sealed partial class Character
 	public bool CanCarry( string id, int count = 1 )
 	{
 		var item = Items.Get( id );
-		return item is not null && Data is not null && CarriedWeight() + item.Weight * count <= Config.MaxWeight + 0.001f;
+		return item is not null && Data is not null && CarriedWeight() + item.Weight * count <= CarryLimit() + 0.001f;
 	}
 
 	/// <summary>

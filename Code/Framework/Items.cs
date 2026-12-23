@@ -14,6 +14,9 @@ public sealed class ItemInfo
 	/// <summary>In kilograms.</summary>
 	public float Weight { get; set; } = 0.1f;
 
+	/// <summary>Extra kilograms someone can carry while they have one. Only one of each kind counts.</summary>
+	public float CarryBonus { get; set; }
+
 	/// <summary>How many fit in one stack. 1 means it doesn't stack.</summary>
 	public int MaxStack { get; set; } = 10;
 
@@ -45,6 +48,9 @@ public sealed class WeaponInfo
 
 	/// <summary>Seconds between attacks.</summary>
 	public float Cooldown { get; set; } = 0.25f;
+
+	/// <summary>Keeps firing while the button is held.</summary>
+	public bool Automatic { get; set; }
 
 	/// <summary>Item id used up by each shot. Empty for melee.</summary>
 	public string Ammo { get; set; }

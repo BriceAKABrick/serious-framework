@@ -127,6 +127,12 @@ public static class ContentCheck
 				problems.Add( $"The station \"{station.StationId}\" {problem}" );
 		}
 
+		if ( Networking.IsHost && HiddenPlaces.All.Any() && HiddenPlaces.Spots() is { } spots )
+		{
+			if ( spots.Count( x => x.Urban ) < 5 || spots.Count( x => !x.Urban ) < 5 )
+				problems.Add( $"There are only {spots.Count( x => x.Urban )} hidden spots in town and {spots.Count( x => !x.Urban )} out of the way. Add Hidden Spot components until there are at least five of each." );
+		}
+
 		foreach ( var job in Jobs.All.Where( x => x.Id != "civilian" && Businesses.Workplace( x.Id ) is null ) )
 			problems.Add( $"The job \"{job.Id}\" has no duty station in the map, so nobody can sign on" );
 

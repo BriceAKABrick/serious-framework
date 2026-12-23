@@ -37,6 +37,12 @@ public static class Config
 	[ConVar( "serious.needs", Flags, Help = "People get hungry and thirsty." )]
 	public static bool Needs { get; set; } = true;
 
+	[ConVar( "serious.move_minutes", Flags, Help = "Roughly how long a hidden place stays before it moves." )]
+	public static float MoveMinutes { get; set; } = 40;
+
+	[ConVar( "serious.heist_police", Flags, Help = "Police on duty needed before the bank vault can be drilled." )]
+	public static int HeistPolice { get; set; } = 0;
+
 	[ConVar( "serious.max_weight", Flags, Help = "Kilograms a person can carry." )]
 	public static float MaxWeight { get; set; } = 30;
 

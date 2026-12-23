@@ -45,7 +45,7 @@ public sealed class Town : Component
 	protected override void OnStart()
 	{
 		if ( !Scene.IsEditor )
-			HarlowSanitation.AddIfMissing();
+			Harlow.AddMissing();
 	}
 
 	protected override void OnDestroy()

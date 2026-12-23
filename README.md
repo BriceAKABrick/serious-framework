@@ -21,7 +21,12 @@ To try multiplayer, join your own game with a second copy from the network menu 
 |---|---|
 | Characters | Three each, with a background, permanent death, and names people only learn when you introduce yourself |
 | Items | Weight, stacks, dropping, giving, shops, and a stash at home |
-| Public jobs | Courier and trash collector. Walk in and sign on |
+| Public jobs | Courier, cab driver, construction worker and trash collector. Walk in and sign on |
+| Metal detecting | Follow the signal, dig, and sell what you find |
+| Skills | Six things people get better at by doing them. `/skills` |
+| The drug trade | Hidden fields, a lab and buyers. They all move, run out, and limit what one person gets |
+| Black market | Hidden, moving, different stock each time, and marked bills only |
+| Bank vault | Three rounds of drilling with the whole police force on the way |
 | Whitelisted jobs | Police, paramedic, gun shop, mechanic, dealership and hardware store. Apply at the counter, and the boss reads it, calls you in and hires you |
 | Businesses | Apply to the city to own one. Prices, stock that couriers bring, wages, commission, bills, and books the police can go over |
 | Ranks | Pay and permissions for each step, uniforms, borrowed gear, and bosses who promote and fire |
@@ -46,6 +51,8 @@ Whoever hosts is an admin. Type these in chat (T):
 | `/car sport` | Makes a vehicle |
 | `/owner me gun_shop` | Makes you own a business, for free |
 | `/applications` | Everything people have applied for |
+| `/hidden` | Lists where every hidden place is. `/hidden lab` takes you there |
+| `/movehidden` | Moves them all now |
 | `/rank me 3` | Sets your rank in the job you have |
 | `/status me hunger 10` | Sets hunger or thirst |
 | `/down me` and `/revive me` | Tries out the medical side |
@@ -88,6 +95,8 @@ Type these in the server console. They're saved.
 | `serious.max_jail_minutes` | 30 | |
 | `serious.character_slots` | 3 | |
 | `serious.pay_minutes` | 10 | |
+| `serious.move_minutes` | 40 | Roughly how long a hidden place stays put |
+| `serious.heist_police` | 0 | Police needed on duty for the bank vault. **Raise this on a real server** |
 | `serious.needs` | true | Hunger and thirst |
 
 On a dedicated server, make yourself an admin with `serious_admin <your steamid64>`.

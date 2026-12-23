@@ -106,6 +106,14 @@ public sealed class PaydayEvent : CancellableEvent
 	public int Amount { get; set; }
 }
 
+/// <summary>A call is about to go out to everyone on duty. Cancel it to keep it quiet.</summary>
+public sealed class DispatchEvent : CancellableEvent
+{
+	public string Text { get; set; }
+	public Vector3 Position { get; init; }
+	public bool Medical { get; init; }
+}
+
 public sealed class JailEvent
 {
 	public Character Who { get; init; }
@@ -151,6 +159,7 @@ public static class Hooks
 	public static readonly Hook<DownedEvent> Downed = new();
 	public static readonly Hook<Character> Revived = new();
 	public static readonly Hook<JailEvent> Jailed = new();
+	public static readonly Hook<DispatchEvent> Dispatch = new();
 
 	/// <summary>Someone is about to use an item.</summary>
 	public static readonly Hook<ItemEvent> UsingItem = new();

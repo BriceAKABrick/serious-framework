@@ -32,6 +32,16 @@ public sealed partial class Character : Component, Component.IPressable
 	/// <summary>The saved character. Only the server has this; everywhere else it's null.</summary>
 	public CharacterData Data { get; private set; }
 
+	/// <summary>Server: the vehicle they're driving, or null.</summary>
+	public Vehicle Driving
+	{
+		get
+		{
+			var vehicle = Vehicle.Containing( this );
+			return vehicle.IsValid() && vehicle.Driver == this ? vehicle : null;
+		}
+	}
+
 	public bool HasCharacter => !string.IsNullOrEmpty( CharacterId );
 	public JobInfo Job => Jobs.Get( JobId );
 

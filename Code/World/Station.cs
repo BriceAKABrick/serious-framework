@@ -131,7 +131,7 @@ public sealed class ChopShopStation : Station
 
 public sealed class FenceStation : Station
 {
-	public override void OnUse( Character who ) => who.LaunderBills();
+	public override void OnUse( Character who ) => who.OpenFence( this );
 }
 
 /// <summary>Pay to be patched up when there's no paramedic about.</summary>

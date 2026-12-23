@@ -301,7 +301,7 @@ public sealed partial class Character
 			Cash = Data.Cash,
 			Bank = Data.Bank,
 			Phone = Data.Phone,
-			MaxWeight = Config.MaxWeight,
+			MaxWeight = CarryLimit(),
 			JailSeconds = Data.JailSeconds,
 			HiredFor = Data.HiredFor,
 			Items = Data.Items,

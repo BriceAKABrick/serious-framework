@@ -87,6 +87,7 @@ public sealed class GameManager : Component, Component.INetworkListener
 
 		_nextPay = Config.PayMinutes * 60;
 		Town.Current?.SpawnDoors( City );
+		HiddenPlaces.Start();
 		ContentCheck.Run();
 		Hooks.ServerStarted.Run( this );
 	}
@@ -178,6 +179,9 @@ public sealed class GameManager : Component, Component.INetworkListener
 			Town.Current?.RefillParkedCars();
 		}
 
+		HiddenPlaces.Update();
+		Jammer.Update();
+
 		if ( _nextMinute )
 		{
 			_nextMinute = 60;
@@ -232,6 +236,10 @@ public sealed class GameManager : Component, Component.INetworkListener
 	/// </summary>
 	public void Dispatch( string text, Vector3 position, bool medical = false )
 	{
+		var call = Hooks.Dispatch.Run( new DispatchEvent { Text = text, Position = position, Medical = medical } );
+		if ( call.Cancelled ) return;
+
+		text = call.Text;
 		DispatchLog.Insert( 0, $"{DateTime.Now:HH:mm}  {text}" );
 		if ( DispatchLog.Count > 30 )
 			DispatchLog.RemoveAt( DispatchLog.Count - 1 );

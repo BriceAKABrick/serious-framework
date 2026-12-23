@@ -11,6 +11,22 @@ public sealed partial class Character
 		return false;
 	}
 
+	bool HasProPick => HasItem( "pro_lockpick" );
+	bool HasPick => HasItem( "lockpick" ) || HasProPick;
+
+	/// <summary>A slip breaks an ordinary lockpick. The good ones survive it.</summary>
+	void BreakPick()
+	{
+		if ( HasProPick )
+		{
+			Notify( "It slipped, but the pick held", "error" );
+			return;
+		}
+
+		TakeItem( "lockpick" );
+		Notify( "The lockpick snapped", "error" );
+	}
+
 	// Cars --------------------------------------------------------------------------------------------------------
 
 	[Rpc.Host( NetFlags.OwnerOnly | NetFlags.Reliable )]
@@ -42,24 +58,23 @@ public sealed partial class Character
 			return;
 		}
 
-		if ( !HasItem( "lockpick" ) )
+		if ( !HasPick )
 		{
 			Notify( "It's locked", "lock" );
 			return;
 		}
 
 		if ( !EnoughPolice() ) return;
-		StartAction( vehicle, "Picking the lock", 4, 1.25f, success => FinishCarLockpick( vehicle, success ) );
+		StartAction( vehicle, "Picking the lock", HasProPick ? 3 : 4, HasProPick ? 0.8f : 1.25f, success => FinishCarLockpick( vehicle, success ) );
 	}
 
 	void FinishCarLockpick( Vehicle vehicle, bool success )
 	{
-		if ( !vehicle.IsLocked || !HasItem( "lockpick" ) ) return;
+		if ( !vehicle.IsLocked || !HasPick ) return;
 
 		if ( !success )
 		{
-			TakeItem( "lockpick" );
-			Notify( "The lockpick snapped", "error" );
+			BreakPick();
 		}
 		else
 		{
@@ -97,22 +112,6 @@ public sealed partial class Character
 		GiveItem( "marked_bills", pay, null, ignoreWeight: true );
 		GiveItem( "scrap_metal", Random.Shared.Next( 2, 6 ) );
 		Notify( $"The car's gone. You got ${pay:n0} in marked bills.", "payments" );
-	}
-
-	/// <summary>Server: swaps marked bills for clean cash, for a cut.</summary>
-	public void LaunderBills()
-	{
-		var bills = CountItem( "marked_bills" );
-		if ( bills <= 0 )
-		{
-			Notify( "Come back when you've got something for me", "error" );
-			return;
-		}
-
-		TakeItem( "marked_bills", bills );
-		var clean = (int)(bills * 0.75f);
-		AddCash( clean );
-		Notify( $"${bills:n0} in marked bills became ${clean:n0} clean", "payments" );
 	}
 
 	// Stores ------------------------------------------------------------------------------------------------------
@@ -206,9 +205,9 @@ public sealed partial class Character
 						door.IsLocked = false;
 						door.IsOpen = true;
 					}
-					else if ( HasItem( "lockpick" ) )
+					else if ( HasPick )
 					{
-						StartAction( door, "Picking the lock", 5, 1.4f, success => FinishDoorLockpick( door, success ) );
+						StartAction( door, "Picking the lock", HasProPick ? 3 : 5, HasProPick ? 0.8f : 1.4f, success => FinishDoorLockpick( door, success ) );
 					}
 					else
 					{
@@ -254,8 +253,7 @@ public sealed partial class Character
 	{
 		if ( !success )
 		{
-			TakeItem( "lockpick" );
-			Notify( "The lockpick snapped", "error" );
+			BreakPick();
 			GameManager.Current.Dispatch( $"Break-in reported at {door.Address}", door.WorldPosition );
 			return;
 		}

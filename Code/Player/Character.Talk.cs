@@ -182,6 +182,13 @@ public sealed partial class Character
 		AddContact( name, number );
 	}
 
+	/// <summary>Server: a text on their phone from somebody who isn't a player.</summary>
+	public void ReceiveText( string from, string text )
+	{
+		AddMessage( from, text, mine: false );
+		Notify( $"{from}: {text}", "sms" );
+	}
+
 	void AddMessage( string number, string text, bool mine )
 	{
 		if ( Data is null ) return;
