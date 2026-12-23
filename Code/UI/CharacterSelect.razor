@@ -6,7 +6,7 @@
 <root class="@(Showing ? "showing" : "")">
 @if ( Showing && Draft is not null )
 {
-	<LookEditor Look=@Draft Everything=@(Editing == "") DoneLabel=@(Editing == "" ? "Create" : "Done") OnDone=@(( LookEditor editor ) => Finish( editor )) OnBack=@(() => Draft = null)></LookEditor>
+	<LookEditor Look=@Draft Everything=@(Editing == "") DoneLabel=@(Editing == "" ? "Create" : "Done") OnDone=@(( LookEditor editor ) => Finish( editor )) OnBack=@CloseCreator></LookEditor>
 }
 else if ( Showing )
 {
@@ -92,6 +92,8 @@ else if ( Showing )
 		Draft = Appearance.Random( System.Random.Shared.Next() );
 		Draft.Age = Appearance.AgeFrom( 25 );
 	}
+
+	void CloseCreator() => Draft = null;
 
 	void Finish( LookEditor editor )
 	{
