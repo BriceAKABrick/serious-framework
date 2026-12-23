@@ -51,18 +51,24 @@
 
 		@if ( Ui.Screen == UiScreen.Shop )
 		{
-				@foreach ( var (id, price) in Shop?.Stock ?? new() )
+				@if ( Counter.Note.Length > 0 )
 				{
+					<div class="text">@Counter.Note</div>
+				}
+				@foreach ( var row in Counter.Rows )
+				{
+					var id = row.Id;
+					var price = row.Price;
 					var item = Items.Get( id );
 					if ( item is null ) continue;
 					<div class="item">
 						<i>@item.Icon</i>
 						<div class="words">
 							<div class="name">@item.Name</div>
-							<div class="hint">@item.Description</div>
+							<div class="hint">@(row.Left < 0 ? item.Description : $"{row.Left} left. {item.Description}")</div>
 						</div>
 						<div class="price">@(price > 0 ? Money( price ) : "Free")</div>
-						<button class="primary" @onclick=@(() => Buy( id, 1 ))>@(price > 0 ? "Buy" : "Take")</button>
+						<button class="primary @(row.Left == 0 ? "off" : "")" @onclick=@(() => Buy( id, 1 ))>@(price > 0 ? "Buy" : "Take")</button>
 						@if ( item.MaxStack > 5 )
 						{
 							<button @onclick=@(() => Buy( id, 10 ))>10</button>
@@ -89,6 +95,12 @@
 						</div>
 					}
 				}
+				@if ( Counter.HasDesk )
+				{
+					<div class="footer">
+						<button @onclick=@(() => Me.RequestDesk( Ui.Station?.StationId ))>Work here</button>
+					</div>
+				}
 		}
 
 		@if ( Ui.Screen == UiScreen.Bank )
@@ -107,40 +119,30 @@
 				</div>
 		}
 
-		@if ( Ui.Screen == UiScreen.JobCenter )
-		{
-				@foreach ( var job in Jobs.All )
-				{
-					<div class="item">
-						<i style="color: @job.Color.Hex;">@job.Icon</i>
-						<div class="words">
-							<div class="name">@job.Name</div>
-							<div class="hint">@job.Description</div>
-						</div>
-						@if ( Me.JobId == job.Id )
-						{
-							<div class="price">Your job</div>
-						}
-						else
-						{
-							<button class="primary @(CanTake( job ) ? "" : "off")" @onclick=@(() => Me.RequestJob( Ui.Station?.StationId, job.Id ))>@(CanTake( job ) ? "Sign on" : "By hire only")</button>
-						}
-					</div>
-				}
-		}
-
 		@if ( Ui.Screen == UiScreen.Dealership )
 		{
-				@foreach ( var model in VehicleModels.All.Where( x => x.Price > 0 ).OrderBy( x => x.Price ) )
+				@if ( Counter.Note.Length > 0 )
 				{
+					<div class="text">@Counter.Note</div>
+				}
+				@foreach ( var row in Counter.Rows )
+				{
+					var model = VehicleModels.Get( row.Id );
+					if ( model is null ) continue;
 					<div class="item">
 						<div class="swatch" style="background-color: @model.Color.Hex;"></div>
 						<div class="words">
 							<div class="name">@model.Name</div>
-							<div class="hint">@($"Top speed {model.TopSpeed:0} mph")</div>
+							<div class="hint">@($"Top speed {model.TopSpeed:0} mph" + (row.Left < 0 ? "" : $". {row.Left} left"))</div>
 						</div>
-						<div class="price">@Money( model.Price )</div>
-						<button class="primary" @onclick=@(() => Me.RequestBuyVehicle( Ui.Station?.StationId, model.Id ))>Buy</button>
+						<div class="price">@Money( row.Price )</div>
+						<button class="primary @(row.Left == 0 ? "off" : "")" @onclick=@(() => Me.RequestBuyVehicle( Ui.Station?.StationId, model.Id ))>Buy</button>
+					</div>
+				}
+				@if ( Counter.HasDesk )
+				{
+					<div class="footer">
+						<button @onclick=@(() => Me.RequestDesk( Ui.Station?.StationId ))>Work here</button>
 					</div>
 				}
 		}
@@ -285,12 +287,12 @@
 		{
 				@if ( !string.IsNullOrEmpty( menu.Text ) )
 				{
-					<div class="text">@menu.Text</div>
+					<div class="text letter">@menu.Text</div>
 				}
 				@if ( menu.Placeholder is not null )
 				{
 					<div class="line">
-						<TextEntry Value:bind=@Amount Numeric=@menu.Number MaxLength=@(200) Placeholder=@menu.Placeholder />
+						<TextEntry Value:bind=@Amount Numeric=@menu.Number MaxLength=@(400) Placeholder=@menu.Placeholder />
 						<button class="primary" @onclick=@(() => Choose( 0 ))>OK</button>
 					</div>
 				}
@@ -321,7 +323,7 @@
 					<div class="help"><div class="key">@key</div><div>@what</div></div>
 				}
 				<div class="column-title">Getting started</div>
-				<div class="text">Go to City Hall and sign on as a courier. Clock in at the depot across the road, collect a parcel, and follow the marker. Save up for a car.</div>
+				<div class="text">Ask at City Hall what work there is. Courier and trash collection are open to anyone: walk in and sign on. The other places hire, so go there and apply. Save up for a car.</div>
 				<div class="column-title">The rules that make it work</div>
 				<div class="text">Stay in character. Value your life: do what someone holding a gun says. Don't hurt people without a reason your character would have. Only use what your character has seen or been told. If you wake up in hospital, you've forgotten how you got there.</div>
 		}
@@ -355,11 +357,15 @@
 	Character Them => Ui.Person;
 	Character.PrivateState Data => Me.Private;
 	ShopInfo Shop => Shops.Get( (Ui.Station as ShopStation)?.ShopId );
+
+	/// <summary>What the server says this counter has. Empty until the answer arrives.</summary>
+	Catalog Counter => Me.Catalog.StationId == Ui.Station?.StationId ? Me.Catalog : NoCatalog;
+	static readonly Catalog NoCatalog = new();
 	Dictionary<string, int> Buys => Shop?.Buys ?? new();
 	GarageStation Garage => Ui.Station as GarageStation;
 
 	bool Showing => Me.IsValid() && Me.HasCharacter && Ui.Screen is UiScreen.Inventory or UiScreen.Shop or UiScreen.Bank
-		or UiScreen.JobCenter or UiScreen.Dealership or UiScreen.Garage or UiScreen.Stash or UiScreen.Person or UiScreen.Door or UiScreen.Menu or UiScreen.Help;
+		or UiScreen.Dealership or UiScreen.Garage or UiScreen.Stash or UiScreen.Person or UiScreen.Door or UiScreen.Menu or UiScreen.Help;
 
 	static string Money( int amount ) => $"${amount:n0}";
 	static int Number( string text ) => int.TryParse( text, out var number ) ? Math.Max( 0, number ) : 0;
@@ -395,8 +401,6 @@
 		var text = stack.Info()?.Description ?? "";
 		return string.IsNullOrEmpty( stack.Meta ) ? text : $"{stack.Meta}. {text}";
 	}
-
-	bool CanTake( JobInfo job ) => !job.Whitelisted || Config.OpenJobs || Data.HiredFor.Contains( job.Id );
 
 	void Buy( string id, int count ) => Me.RequestBuy( Ui.Station?.StationId, id, count );
 

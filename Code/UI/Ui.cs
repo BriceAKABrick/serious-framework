@@ -11,7 +11,6 @@ public enum UiScreen
 	Computer,
 	Shop,
 	Bank,
-	JobCenter,
 	Dealership,
 	Garage,
 	Stash,

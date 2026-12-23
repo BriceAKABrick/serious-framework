@@ -102,6 +102,77 @@ public sealed class CitizenFile
 	public List<CriminalRecord> Records { get; set; } = new();
 }
 
+/// <summary>A business as it is now: who owns it, what's in the till and what's on the shelves.</summary>
+public sealed class BusinessData
+{
+	/// <summary>The owner's character id, or empty while the city runs it.</summary>
+	public string OwnerId { get; set; } = "";
+	public string OwnerName { get; set; } = "";
+	public int Account { get; set; }
+	public Dictionary<string, int> Stock { get; set; } = new();
+
+	/// <summary>Only the prices the owner has changed.</summary>
+	public Dictionary<string, int> Prices { get; set; } = new();
+	public List<StockOrder> Orders { get; set; } = new();
+
+	/// <summary>The books, newest first. Staff in charge can read them, and so can the police.</summary>
+	public List<string> Books { get; set; } = new();
+
+	/// <summary>Marked money that went through. It shows up when the police go over the books.</summary>
+	public int Unexplained { get; set; }
+	public DateTime LaunderHour { get; set; }
+	public int LaunderedThisHour { get; set; }
+
+	public bool IsOwned => !string.IsNullOrEmpty( OwnerId );
+
+	public void Write( string text )
+	{
+		Books.Insert( 0, $"{DateTime.Now:MMM d, HH:mm}  {text}" );
+		if ( Books.Count > 40 )
+			Books.RemoveAt( Books.Count - 1 );
+	}
+}
+
+public sealed class StockOrder
+{
+	public string Id { get; set; } = Guid.NewGuid().ToString( "N" );
+	public string Good { get; set; }
+	public int Count { get; set; }
+
+	/// <summary>When it turns up by itself, if no courier takes it.</summary>
+	public DateTime Due { get; set; }
+
+	/// <summary>The character bringing it, or empty.</summary>
+	public string Courier { get; set; } = "";
+}
+
+/// <summary>A letter asking for a job, or to own a business.</summary>
+public sealed class JobApplication
+{
+	public string Id { get; set; } = Guid.NewGuid().ToString( "N" );
+	public string CharacterId { get; set; }
+	public string Name { get; set; }
+	public string Phone { get; set; }
+	public string Date { get; set; }
+	public string JobId { get; set; } = "";
+
+	/// <summary>Set when it's about owning a business and not about working somewhere.</summary>
+	public string BusinessId { get; set; } = "";
+	public bool Approved { get; set; }
+	public List<string> Questions { get; set; } = new();
+	public List<string> Answers { get; set; } = new();
+}
+
+/// <summary>News waiting for a character who wasn't playing when it was sent.</summary>
+public sealed class Letter
+{
+	public string CharacterId { get; set; }
+	public string Text { get; set; }
+
+	/// <summary>A job they've been given. Optional.</summary>
+	public string HiredFor { get; set; } = "";
+}
+
 /// <summary>Saved things that belong to the city and not to one player.</summary>
 public sealed class CityData
 {
@@ -112,6 +183,10 @@ public sealed class CityData
 	/// <summary>Property id to the owner's character id.</summary>
 	public Dictionary<string, string> Properties { get; set; } = new();
 	public Dictionary<string, List<ItemStack>> Stashes { get; set; } = new();
+
+	public Dictionary<string, BusinessData> Businesses { get; set; } = new();
+	public List<JobApplication> Applications { get; set; } = new();
+	public List<Letter> Letters { get; set; } = new();
 
 	/// <summary>Add-on values that belong to the city, like who runs which gang.</summary>
 	public DataBag Custom { get; set; } = new();

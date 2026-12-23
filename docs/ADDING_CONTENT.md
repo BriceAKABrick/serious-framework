@@ -51,7 +51,12 @@ Give it `Ranks` to let people move up. Each rank can do everything the ones belo
 good one to copy. Someone with `Perm.Manage` can hire, promote and fire by pressing E on people.
 
 Check a permission with `who.Can( "press_pass" )`. It's only true while they're on duty. The built-in ones are in
-`Perm`. The job shows up at City Hall by itself, and needs a `DutyStation` somewhere to clock in at.
+`Perm`. The job shows up at City Hall by itself, and needs a `DutyStation` somewhere to
+sign on at.
+
+Set `Whitelisted = true` and people have to apply at that station. Someone with `Perm.Manage` in the job reads it and
+decides, or an admin with `/applications`. `Questions` changes what it asks. `Content/Sanitation.cs` is a complete public
+job in one file.
 
 ## A shop
 
@@ -66,6 +71,24 @@ Shops.Add( new ShopInfo
 ```
 
 Then put a `ShopStation` in the map with the same `ShopId`. **Without code:** New, Serious Shop.
+
+## A business to own
+
+```csharp
+Businesses.Add( new BusinessInfo
+{
+	Id = "pawn_shop",
+	Name = "Second Chance Pawn",
+	JobId = "pawnbroker",              // a whitelisted job. Its last rank is the owner's
+	ShopId = "pawn_shop",
+	Price = 40000,
+	Basics = new() { "crowbar" },      // what an NPC sells when no staff are in
+	NpcMarkup = 1.5f
+} );
+```
+
+That's all it takes. The shop's counter becomes its desk, where people apply, clock in, order stock and read the books.
+With staff on duty nearby it sells everything from its own stock, at the owner's prices.
 
 ## A vehicle
 
@@ -258,7 +281,8 @@ whole scene again, so anything you changed by hand is lost.
 | Items | `GiveItem`, `TakeItem`, `HasItem`, `CountItem`, `CanCarry` |
 | Money | `AddCash`, `TakeCash`, `AddBank`, `Charge` |
 | Health | `Heal`, `Hurt`, `Revive`, `Stun`, `AddStatus`, `GetStatus` |
-| Work | `SetJob`, `SetRank`, `Hire`, `Fire`, `Craft`, `OpenBench` |
+| Business | `SendBill`, `Businesses.Data`, `Businesses.SetOwner`, `Businesses.Staff` |
+| Work | `OpenDesk`, `AskAll`, `SetJob`, `SetRank`, `Hire`, `Fire`, `Craft`, `OpenBench` |
 | Saving | `SetData`, `GetData`, `SetPublic`, `GetPublic` |
 | Screen | `Notify`, `SetObjective`, `Progress`, `ShowMenu`, `AskText`, `AskNumber`, `Confirm`, `StartAction` for the timing game |
 | Talking | `Say`, `Act`, `Describe`, `NameFor`, `Learn` |

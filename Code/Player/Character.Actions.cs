@@ -216,7 +216,7 @@ public sealed partial class Character
 
 		if ( answered is not null )
 		{
-			answer = Trim( answer, 200 );
+			answer = Trim( answer, 400 );
 			if ( answer.Length > 0 )
 				answered( answer );
 

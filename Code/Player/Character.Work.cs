@@ -15,24 +15,6 @@ public sealed partial class Character
 	int _deliveryPay;
 	TimeUntil _nextTask = 0;
 
-	[Rpc.Host( NetFlags.OwnerOnly | NetFlags.Reliable )]
-	public void RequestJob( string stationId, string jobId )
-	{
-		if ( !CanAct || Station.For<JobCenterStation>( this, stationId ) is null ) return;
-
-		var job = Jobs.Get( jobId );
-		if ( job is null || job.Id == JobId ) return;
-
-		if ( job.Whitelisted && !Config.OpenJobs && !Data.HiredFor.Contains( job.Id ) )
-		{
-			Notify( $"You have to be hired to work as {job.Name}", "error" );
-			return;
-		}
-
-		SetJob( job.Id );
-		Notify( $"You now work as {job.Name}. Clock in at your workplace.", "work" );
-	}
-
 	/// <summary>Server: clocks in or out of the current job.</summary>
 	public void ToggleDuty()
 	{
@@ -45,7 +27,7 @@ public sealed partial class Character
 
 		if ( Job is null || JobId == "civilian" )
 		{
-			Notify( "You need a job first. Try City Hall.", "error" );
+			Notify( "You need a job first. City Hall can tell you who's looking.", "error" );
 			return;
 		}
 
@@ -62,6 +44,7 @@ public sealed partial class Character
 	{
 		SetObjective( "", default );
 		_deliveryId = null;
+		ReleaseOrder();
 
 		if ( !OnDuty ) return;
 		OnDuty = false;
@@ -112,6 +95,9 @@ public sealed partial class Character
 			Notify( "The next parcel isn't ready yet", "schedule" );
 			return;
 		}
+
+		// A business that's waiting for stock comes first
+		if ( StartOrder( depot ) ) return;
 
 		var stops = Station.All.OfType<DeliveryStation>().ToList();
 		if ( stops.Count == 0 ) return;

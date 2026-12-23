@@ -16,8 +16,8 @@ public static class Config
 	[ConVar( "serious.pay_minutes", Flags, Help = "Minutes between salary payments." )]
 	public static float PayMinutes { get; set; } = 10;
 
-	[ConVar( "serious.open_jobs", Flags, Help = "Let anyone take police and paramedic jobs. Turn off once you have staff to hire people." )]
-	public static bool OpenJobs { get; set; } = true;
+	[ConVar( "serious.open_jobs", Flags, Help = "Let anyone take whitelisted jobs without applying. For testing." )]
+	public static bool OpenJobs { get; set; } = false;
 
 	[ConVar( "serious.min_police", Flags, Help = "Police on duty needed before a store can be robbed or a car stolen." )]
 	public static int MinPolice { get; set; } = 0;

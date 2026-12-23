@@ -247,7 +247,8 @@ public sealed partial class Character
 	{
 		if ( !CanAct ) return;
 
-		var shop = Shops.Get( Station.For<ShopStation>( this, stationId )?.ShopId );
+		var station = Station.For<ShopStation>( this, stationId );
+		var shop = Shops.Get( station?.ShopId );
 		if ( shop is null || !shop.Stock.TryGetValue( itemId, out var price ) ) return;
 
 		if ( !string.IsNullOrEmpty( shop.Job ) && !(OnDuty && JobId == shop.Job) )
@@ -261,6 +262,27 @@ public sealed partial class Character
 		var item = Items.Get( itemId );
 		if ( item is null ) return;
 
+		// Job gear stays job gear, whatever happens to the price further down
+		var issued = price <= 0;
+		var business = Businesses.At( station );
+
+		if ( business is not null )
+		{
+			if ( !Businesses.Quote( business, station, itemId, out price, out var left ) )
+			{
+				Notify( "You'd have to ask the staff for that", "error" );
+				return;
+			}
+
+			if ( left == 0 )
+			{
+				Notify( "They're out of it", "error" );
+				return;
+			}
+
+			if ( left > 0 ) count = Math.Min( count, left );
+		}
+
 		if ( item.Weapon is { NeedsLicense: true } && price > 0 && !HasItem( "weapon_license" ) )
 		{
 			Notify( "You need a weapon license from City Hall", "error" );
@@ -270,8 +292,6 @@ public sealed partial class Character
 		var trade = Hooks.Trading.Run( new TradeEvent { Who = this, Shop = shop, Item = item, Count = count, Price = price } );
 		if ( trade.Cancelled ) return;
 
-		// Job gear stays job gear, whatever a handler does to the price
-		var issued = price <= 0;
 		price = Math.Max( 0, trade.Price );
 
 		if ( !CanCarry( itemId, count ) )
@@ -289,6 +309,11 @@ public sealed partial class Character
 		// Free gear belongs to the job, so it goes back when the shift ends
 		GiveItem( itemId, count, issued ? IssuedMeta : itemId == "weapon_license" ? Data.FullName() : null );
 		Notify( $"{count}x {item.Name}" + (price > 0 ? $" for ${price * count:n0}" : ""), "shopping_bag" );
+
+		if ( business is not null )
+			Businesses.Sold( business, station, this, itemId, count, price * count );
+
+		SendCatalog( station );
 	}
 
 	/// <summary>Sells things to a shop that buys them. Gear lent by a job can't be sold.</summary>

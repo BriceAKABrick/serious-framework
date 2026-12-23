@@ -26,6 +26,9 @@ public sealed partial class Vehicle : Component, Component.IPressable, Component
 	/// <summary>Server only: the job it belongs to, or empty. Anyone on duty in that job has a key.</summary>
 	public string JobId { get; set; } = "";
 
+	/// <summary>Server only: how much is in the back, for jobs that carry things.</summary>
+	public int Load { get; set; }
+
 	static readonly VehicleModel Fallback = new() { Id = "unknown", Name = "Car" };
 
 	public VehicleModel Model => VehicleModels.Get( ModelId ) ?? Fallback;
@@ -344,10 +347,29 @@ public sealed partial class Character
 	[Rpc.Host( NetFlags.OwnerOnly | NetFlags.Reliable )]
 	public void RequestBuyVehicle( string stationId, string modelId )
 	{
-		if ( !CanAct || Station.For<DealershipStation>( this, stationId ) is null ) return;
+		var station = Station.For<DealershipStation>( this, stationId );
+		if ( !CanAct || station is null ) return;
 
 		var model = VehicleModels.Get( modelId );
 		if ( model is null || model.Price <= 0 ) return;
+
+		var price = model.Price;
+		var business = Businesses.At( station );
+
+		if ( business is not null )
+		{
+			if ( !Businesses.Quote( business, station, model.Id, out price, out var left ) )
+			{
+				Notify( "You'd have to ask the staff for that one", "error" );
+				return;
+			}
+
+			if ( left == 0 )
+			{
+				Notify( "They have none left", "error" );
+				return;
+			}
+		}
 
 		if ( Data.Vehicles.Count >= 10 )
 		{
@@ -355,7 +377,7 @@ public sealed partial class Character
 			return;
 		}
 
-		if ( !Charge( model.Price ) )
+		if ( !Charge( price ) )
 		{
 			Notify( "You can't afford that", "error" );
 			return;
@@ -371,6 +393,11 @@ public sealed partial class Character
 		MarkDirty();
 		SaveNow();
 		Notify( $"The {model.Name} is yours. Pick it up at the public garage.", "directions_car" );
+
+		if ( business is not null )
+			Businesses.Sold( business, station, this, model.Id, 1, price );
+
+		SendCatalog( station );
 	}
 
 	/// <summary>Takes a car out. For job garages, <paramref name="plate"/> is the model id instead.</summary>

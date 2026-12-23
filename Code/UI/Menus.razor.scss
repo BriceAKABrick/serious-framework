@@ -106,5 +106,6 @@ Menus
 
 	.help { gap: 16px; align-items: center; min-height: 34px; flex-shrink: 0; }
 	.key { min-width: 64px; justify-content: center; background-color: $raised; border-radius: 5px; padding: 4px 10px; font-size: 13px; font-weight: 700; }
+	.letter { white-space: pre-line; color: $text; padding-bottom: 8px; }
 	.text { white-space: normal; color: $muted; line-height: 23px; flex-shrink: 0; }
 }

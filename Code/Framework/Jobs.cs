@@ -15,6 +15,9 @@ public static class Perm
 
 	/// <summary>Hire, promote and fire people in the same job.</summary>
 	public const string Manage = "manage";
+
+	/// <summary>Send people a bill, for work in a business.</summary>
+	public const string Bill = "bill";
 }
 
 /// <summary>One job. Register these with <see cref="Jobs.Add"/>.</summary>
@@ -29,8 +32,14 @@ public sealed class JobInfo
 	/// <summary>Paid into the bank every pay cycle while on duty. Keep it low for jobs that earn from tasks.</summary>
 	public int Salary { get; set; }
 
-	/// <summary>Only characters an admin has hired can take it, unless serious.open_jobs is on.</summary>
+	/// <summary>
+	/// You have to apply for it at the workplace, and be hired by someone with <see cref="Perm.Manage"/> or an admin.
+	/// Anyone can walk in and take a job without this.
+	/// </summary>
 	public bool Whitelisted { get; set; }
+
+	/// <summary>What the application asks. Leave empty for three ordinary questions.</summary>
+	public List<string> Questions { get; set; } = new();
 
 	/// <summary>See <see cref="Perm"/>. These only work while on duty.</summary>
 	public HashSet<string> Permissions { get; set; } = new();
@@ -115,6 +124,7 @@ public sealed class JobAsset : GameResource
 	[Property] public Color Color { get; set; } = Color.White;
 	[Property] public int Salary { get; set; }
 	[Property] public bool Whitelisted { get; set; }
+	[Property] public List<string> Questions { get; set; } = new();
 	[Property] public List<string> Permissions { get; set; } = new();
 	[Property] public List<JobRank> Ranks { get; set; } = new();
 
@@ -132,6 +142,7 @@ public sealed class JobAsset : GameResource
 		Color = Color,
 		Salary = Salary,
 		Whitelisted = Whitelisted,
+		Questions = Questions ?? new(),
 		Permissions = (Permissions ?? new()).ToHashSet(),
 		Ranks = Ranks ?? new(),
 		DutyItems = DutyItems ?? new(),

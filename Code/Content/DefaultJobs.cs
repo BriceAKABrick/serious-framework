@@ -40,21 +40,9 @@ public sealed class DefaultJobs : SeriousContent
 
 		Jobs.Add( new JobInfo
 		{
-			Id = "mechanic",
-			Name = "Mechanic",
-			Description = "Repair people's cars properly, and rebuild parts at the workbench between customers.",
-			Icon = "build",
-			Color = new Color( 0.9f, 0.45f, 0.3f ),
-			Permissions = new() { Perm.Mechanic },
-			DutyItems = new() { ["repair_kit"] = 2 },
-			Uniform = new() { "models/clothing/community/work_suit/work_suit.clothing" }
-		} );
-
-		Jobs.Add( new JobInfo
-		{
 			Id = "police",
 			Name = "Police officer",
-			Description = "Answer calls, investigate, and bring people in alive. You have to be hired.",
+			Description = "Answer calls, investigate, and bring people in alive.",
 			Icon = "local_police",
 			Color = new Color( 0.35f, 0.58f, 1f ),
 			Salary = 220,
@@ -79,7 +67,7 @@ public sealed class DefaultJobs : SeriousContent
 		{
 			Id = "paramedic",
 			Name = "Paramedic",
-			Description = "Get to people before their time runs out. You have to be hired.",
+			Description = "Get to people before their time runs out.",
 			Icon = "medical_services",
 			Color = new Color( 1f, 0.42f, 0.42f ),
 			Salary = 220,
@@ -268,6 +256,19 @@ public sealed class DefaultJobs : SeriousContent
 
 		ChatCommands.Add( "impound", "Police: tow the empty vehicle next to you", ( who, text ) => who.ImpoundNearest() );
 
+		ChatCommands.Add( "quitjob", "Leave the job you have. If they hire, you'd have to apply again.", ( who, text ) =>
+		{
+			if ( who.JobId == "civilian" ) return;
+
+			if ( Businesses.ForJob( who.JobId ) is { } business && Businesses.Data( business ).OwnerId == who.CharacterId )
+			{
+				who.Notify( "You own the place. Sell it at City Hall first.", "error" );
+				return;
+			}
+
+			who.Fire( who.JobId );
+		} );
+
 		ChatCommands.Add( "report", "Ask the admins for help", ( who, text ) =>
 		{
 			if ( text.Length == 0 ) return;
@@ -310,7 +311,7 @@ public sealed class DefaultJobs : SeriousContent
 			}
 
 			target.Hire( job.Id );
-			target.Notify( $"You've been hired as {job.Name}. Sign on at City Hall.", "work" );
+			target.Notify( $"You've been hired as {job.Name}. Clock in at the workplace.", "work" );
 			who.SendChat( "system", "", $"Hired {target.Data.FullName()} as {job.Name}" );
 		} );
 
@@ -376,6 +377,33 @@ public sealed class DefaultJobs : SeriousContent
 			target.KillForever( text );
 			who.SendChat( "system", "", $"{name} is dead" );
 		} );
+
+		Admin( "owner", "Make someone own a business, for free: /owner 3 gun_shop", ( who, target, text ) =>
+		{
+			if ( Businesses.Get( text ) is not { } business )
+			{
+				who.SendChat( "system", "", "Businesses: " + string.Join( ", ", Businesses.All.Select( x => x.Id ) ) );
+				return;
+			}
+
+			Businesses.SetOwner( business, target );
+			target.Notify( $"You now own {business.Name}", "storefront" );
+			who.SendChat( "system", "", $"{target.Data.FullName()} owns {business.Name}" );
+		} );
+
+		ChatCommands.Add( "closebusiness", "Take a business off its owner. The account goes too: /closebusiness gun_shop", ( who, text ) =>
+		{
+			if ( Businesses.Get( text ) is not { } business )
+			{
+				who.SendChat( "system", "", "Businesses: " + string.Join( ", ", Businesses.All.Select( x => x.Id ) ) );
+				return;
+			}
+
+			Businesses.Release( business );
+			who.SendChat( "system", "", $"{business.Name} is looking for an owner" );
+		}, adminOnly: true );
+
+		ChatCommands.Add( "applications", "Read who wants to own a business or work somewhere", ( who, text ) => who.OpenAllApplications(), adminOnly: true );
 
 		ChatCommands.Add( "dummy", "Make a test person to practise arrests and first aid on", ( who, text ) =>
 			GameManager.Current.SpawnDummy( who.WorldPosition + who.Controller.EyeAngles.WithPitch( 0 ).Forward * 90 + Vector3.Up * 4 ), adminOnly: true );

@@ -71,6 +71,7 @@ public sealed class ShopStation : Station
 
 	public override bool OpenMenu( Character who )
 	{
+		who.RequestCatalog( StationId );
 		Ui.OpenStation( UiScreen.Shop, this );
 		return true;
 	}
@@ -85,30 +86,18 @@ public sealed class BankStation : Station
 	}
 }
 
+/// <summary>Tells people where every job is, and takes applications to own a business.</summary>
 public sealed class JobCenterStation : Station
 {
-	public override bool OpenMenu( Character who )
-	{
-		Ui.OpenStation( UiScreen.JobCenter, this );
-		return true;
-	}
+	public override void OnUse( Character who ) => who.OpenJobCenter( this );
 }
 
-/// <summary>Clock in and out. Only for people who have the job.</summary>
+/// <summary>A workplace: sign on or apply here, clock in and out, and run the place if you're in charge.</summary>
 public sealed class DutyStation : Station
 {
 	[Property] public string JobId { get; set; }
 
-	public override void OnUse( Character who )
-	{
-		if ( who.JobId != JobId )
-		{
-			who.Notify( $"This is for {Jobs.Get( JobId )?.Name ?? JobId}. Apply at City Hall.", "error" );
-			return;
-		}
-
-		who.ToggleDuty();
-	}
+	public override void OnUse( Character who ) => who.OpenDesk( this, JobId, quick: true );
 }
 
 public sealed class CourierDepotStation : Station
@@ -173,6 +162,7 @@ public sealed class DealershipStation : Station
 {
 	public override bool OpenMenu( Character who )
 	{
+		who.RequestCatalog( StationId );
 		Ui.OpenStation( UiScreen.Dealership, this );
 		return true;
 	}

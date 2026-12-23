@@ -158,6 +158,7 @@ public sealed partial class Character
 
 		// What they owned goes back on the market
 		PropertyDoor.ReleaseAll( Data.Id );
+		Businesses.ReleaseAll( Data.Id );
 
 		IsCuffed = false;
 		LeaveCharacter();

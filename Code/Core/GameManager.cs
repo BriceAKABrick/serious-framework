@@ -80,6 +80,11 @@ public sealed class GameManager : Component, Component.INetworkListener
 		_worldSpawned = true;
 
 		City = Storage.LoadCity();
+
+		// Whoever was carrying these when the server stopped doesn't have them any more
+		foreach ( var order in City.Businesses.Values.SelectMany( x => x.Orders ) )
+			order.Courier = "";
+
 		_nextPay = Config.PayMinutes * 60;
 		Town.Current?.SpawnDoors( City );
 		ContentCheck.Run();
@@ -176,6 +181,7 @@ public sealed class GameManager : Component, Component.INetworkListener
 		if ( _nextMinute )
 		{
 			_nextMinute = 60;
+			Businesses.UpdateOrders();
 			Hooks.EveryMinute.Run( this );
 		}
 	}
@@ -188,6 +194,22 @@ public sealed class GameManager : Component, Component.INetworkListener
 
 			var pay = Hooks.Payday.Run( new PaydayEvent { Who = character, Amount = character.Job?.SalaryAt( character.Rank ) ?? 0 } );
 			if ( pay.Cancelled || pay.Amount <= 0 ) continue;
+
+			// An owned business pays its own staff, and the owner takes money out instead
+			if ( Businesses.ForJob( character.JobId ) is { } business && Businesses.Data( business ) is { IsOwned: true } books )
+			{
+				if ( books.OwnerId == character.CharacterId ) continue;
+
+				if ( books.Account < pay.Amount )
+				{
+					character.Notify( $"{business.Name} couldn't pay you", "error" );
+					books.Write( $"Couldn't pay {character.Data.FullName()}" );
+					continue;
+				}
+
+				books.Account -= pay.Amount;
+				books.Write( $"Paid {character.Data.FullName()} ${pay.Amount:n0}" );
+			}
 
 			character.AddBank( pay.Amount );
 			character.Notify( $"Payday: ${pay.Amount:n0} from {character.Job.Name}", "payments" );

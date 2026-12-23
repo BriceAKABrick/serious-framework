@@ -21,7 +21,10 @@ To try multiplayer, join your own game with a second copy from the network menu 
 |---|---|
 | Characters | Three each, with a background, permanent death, and names people only learn when you introduce yourself |
 | Items | Weight, stacks, dropping, giving, shops, and a stash at home |
-| Jobs | Courier, mechanic, police and paramedic, with ranks, uniforms, borrowed gear, permissions, and bosses who hire and fire |
+| Public jobs | Courier and trash collector. Walk in and sign on |
+| Whitelisted jobs | Police, paramedic, gun shop, mechanic, dealership and hardware store. Apply at the counter, and the boss reads it, calls you in and hires you |
+| Businesses | Apply to the city to own one. Prices, stock that couriers bring, wages, commission, bills, and books the police can go over |
+| Ranks | Pay and permissions for each step, uniforms, borrowed gear, and bosses who promote and fire |
 | Making things | Benches, recipes and raw materials, and shops that buy as well as sell |
 | Needs | Hunger and thirst, which you can turn off |
 | Crime | Lockpicking, car theft, a scrapper, store robberies, and marked bills that need laundering |
@@ -41,6 +44,8 @@ Whoever hosts is an admin. Type these in chat (T):
 | `/item me pistol` | Gives you an item. A wrong name lists them all |
 | `/money me 5000` | Gives you cash |
 | `/car sport` | Makes a vehicle |
+| `/owner me gun_shop` | Makes you own a business, for free |
+| `/applications` | Everything people have applied for |
 | `/rank me 3` | Sets your rank in the job you have |
 | `/status me hunger 10` | Sets hunger or thirst |
 | `/down me` and `/revive me` | Tries out the medical side |
@@ -76,7 +81,7 @@ Type these in the server console. They're saved.
 
 | Setting | Default | |
 |---|---|---|
-| `serious.open_jobs` | true | Anyone can be police or a paramedic. **Turn this off on a real server**, then use `/hire` |
+| `serious.open_jobs` | false | Anyone can take a whitelisted job without applying. For testing |
 | `serious.min_police` | 0 | Police needed on duty before cars and stores can be hit |
 | `serious.starting_cash`, `serious.starting_bank` | 500, 2500 | |
 | `serious.bleedout_seconds` | 120 | |

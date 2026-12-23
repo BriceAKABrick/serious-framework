@@ -42,6 +42,12 @@ public sealed class Town : Component
 			Current = this;
 	}
 
+	protected override void OnStart()
+	{
+		if ( !Scene.IsEditor )
+			HarlowSanitation.AddIfMissing();
+	}
+
 	protected override void OnDestroy()
 	{
 		if ( Current == this )

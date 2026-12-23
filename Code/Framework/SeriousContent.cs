@@ -10,7 +10,7 @@ public abstract class SeriousContent
 	/// <summary>Lower runs first. Give yours a higher number to replace something from the default content.</summary>
 	public virtual int Order => 100;
 
-	/// <summary>Add your content here: Items, Jobs, Shops, VehicleModels, Recipes, Statuses, PersonActions, ChatCommands and Hooks
+	/// <summary>Add your content here: Items, Jobs, Shops, VehicleModels, Businesses, Recipes, Statuses, PersonActions, ChatCommands and Hooks
 	/// all have an Add.</summary>
 	public abstract void Register();
 
@@ -24,6 +24,7 @@ public abstract class SeriousContent
 		Jobs.Clear();
 		Shops.Clear();
 		VehicleModels.Clear();
+		Businesses.Clear();
 		Recipes.Clear();
 		Statuses.Clear();
 		PersonActions.Clear();

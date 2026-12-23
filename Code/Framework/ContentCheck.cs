@@ -73,6 +73,24 @@ public static class ContentCheck
 				Item( id, $"The recipe \"{recipe.Id}\"" );
 		}
 
+		foreach ( var business in Businesses.All )
+		{
+			if ( business.Job is null )
+				problems.Add( $"The business \"{business.Id}\" has the job \"{business.JobId}\", which doesn't exist" );
+			else if ( business.Job.Ranks.Count < 2 )
+				problems.Add( $"The job \"{business.JobId}\" needs at least two ranks, because the last one is for the owner of \"{business.Id}\"" );
+
+			if ( !string.IsNullOrEmpty( business.ShopId ) && Shops.Get( business.ShopId ) is null )
+				problems.Add( $"The business \"{business.Id}\" sells from the shop \"{business.ShopId}\", which doesn't exist" );
+
+			var goods = business.Goods();
+			foreach ( var id in business.Basics.Where( x => !goods.ContainsKey( x ) ) )
+				problems.Add( $"The business \"{business.Id}\" has \"{id}\" as a basic, but doesn't sell it" );
+		}
+
+		if ( Config.OpenJobs )
+			problems.Add( "serious.open_jobs is on, so anyone can take a whitelisted job without applying" );
+
 		if ( Jobs.Get( "civilian" ) is null )
 			problems.Add( "There has to be a job with the id \"civilian\"" );
 	}
@@ -108,6 +126,9 @@ public static class ContentCheck
 			if ( problem is not null )
 				problems.Add( $"The station \"{station.StationId}\" {problem}" );
 		}
+
+		foreach ( var job in Jobs.All.Where( x => x.Id != "civilian" && Businesses.Workplace( x.Id ) is null ) )
+			problems.Add( $"The job \"{job.Id}\" has no duty station in the map, so nobody can sign on" );
 
 		foreach ( var group in homes.GroupBy( x => x.PropertyId ).Where( x => x.Count() > 1 || string.IsNullOrWhiteSpace( x.Key ) ) )
 			problems.Add( string.IsNullOrWhiteSpace( group.Key ) ? "A home for sale has no PropertyId" : $"{group.Count()} homes have the PropertyId \"{group.Key}\"" );

@@ -161,8 +161,28 @@ public sealed partial class Character
 
 		if ( !_robberyDone ) return;
 
+		var robbed = _robbing;
 		_robbing = null;
 		var haul = Random.Shared.Next( 300, 800 );
+
+		// In a shop somebody owns, it's their money
+		var register = robbed.WorldPosition;
+		var shop = Station.All.OfType<ShopStation>().Where( x => Vector3.DistanceBetween( x.WorldPosition, register ) < 400 )
+			.OrderBy( x => Vector3.DistanceBetween( x.WorldPosition, register ) ).FirstOrDefault();
+
+		if ( shop.IsValid() && Businesses.At( shop ) is { } business && Businesses.Data( business ) is { IsOwned: true } books )
+		{
+			haul = Math.Min( haul, books.Account );
+			books.Account -= haul;
+			books.Write( $"Robbed of ${haul:n0}" );
+		}
+
+		if ( haul <= 0 )
+		{
+			Notify( "The till's empty", "error" );
+			return;
+		}
+
 		GiveItem( "marked_bills", haul, null, ignoreWeight: true );
 		Notify( $"You got ${haul:n0} in marked bills. Get out of here.", "payments" );
 	}

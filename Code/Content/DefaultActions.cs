@@ -125,6 +125,16 @@ public sealed class DefaultActions : SeriousContent
 		// Work
 		PersonActions.Add( new PersonAction
 		{
+			Id = "bill",
+			Label = "Send a bill",
+			Icon = "receipt_long",
+			Order = 39,
+			Show = ( who, them ) => who.Can( Perm.Bill ),
+			Run = ( who, them ) => who.SendBill( them )
+		} );
+
+		PersonActions.Add( new PersonAction
+		{
 			Id = "staff",
 			LabelFor = ( who, them ) => them.JobId == who.JobId ? "Manage as staff" : "Offer a job",
 			Icon = "work",

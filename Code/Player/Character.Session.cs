@@ -175,6 +175,7 @@ public sealed partial class Character
 		_account.Characters.Remove( data );
 
 		PropertyDoor.ReleaseAll( id );
+		Businesses.ReleaseAll( id );
 		var city = GameManager.Current.City;
 
 		// A deleted character's name is free again, unless they have a record
@@ -218,6 +219,7 @@ public sealed partial class Character
 
 		MarkDirty();
 		Notify( $"Welcome, {data.FirstName}. Press F1 for help.", "waving_hand" );
+		ReadLetters();
 		Hooks.CharacterLoaded.Run( this );
 	}
 
