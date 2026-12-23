@@ -10,6 +10,9 @@ public sealed partial class Vehicle
 
 	GameObject _visuals;
 	readonly List<GameObject> _wheels = new();
+	readonly List<ModelRenderer> _headlights = new();
+	readonly List<ModelRenderer> _taillights = new();
+	readonly List<ModelRenderer> _paint = new();
 	readonly float[] _wheelDrop = new float[4];
 	ModelRenderer _sirenRed;
 	ModelRenderer _sirenBlue;
@@ -67,6 +70,8 @@ public sealed partial class Vehicle
 			turn = Input.AnalogMove.y.Clamp( -1, 1 );
 			handbrake = Input.Down( "Jump" );
 		}
+
+		Braking = driving && (handbrake || (throttle < 0 && forwardSpeed > 20) || (throttle > 0 && forwardSpeed < -20));
 
 		// Less steering the faster it goes, or it would be undrivable
 		var speedFraction = (MathF.Abs( forwardSpeed ) / topSpeed).Clamp( 0, 1 );
@@ -169,6 +174,7 @@ public sealed partial class Vehicle
 		if ( !_visuals.IsValid() ) return;
 
 		UpdateWheels();
+		UpdateLights();
 		UpdateSiren();
 		UpdateEngineSound();
 	}
@@ -178,54 +184,50 @@ public sealed partial class Vehicle
 		_builtFor = ModelId;
 		_visuals?.Destroy();
 		_wheels.Clear();
+		_headlights.Clear();
+		_taillights.Clear();
+		_paint.Clear();
 
 		_visuals = new GameObject( GameObject, true, "Looks" );
 		_visuals.Flags |= GameObjectFlags.NotNetworked | GameObjectFlags.NotSaved;
 
-		var size = Model.Size;
-		var length = size.x;
-		var width = size.y;
-		var dark = new Color( 0.05f, 0.06f, 0.07f );
-		var trim = new Color( 0.12f, 0.12f, 0.13f );
-		var glass = "materials/dev/dev_nonmetal_rough10.vmat";
-		var floor = 13f;
-
-		// Lower body, sills and bumpers
-		Part( new Vector3( 0, 0, floor + size.z * 0.25f ), new Vector3( length, width, size.z * 0.42f ), Paint );
-		Part( new Vector3( 0, 0, floor + 3 ), new Vector3( length * 0.98f, width * 1.01f, 6 ), trim );
-		Part( new Vector3( length * 0.5f, 0, floor + 7 ), new Vector3( 5, width * 0.98f, 9 ), trim );
-		Part( new Vector3( -length * 0.5f, 0, floor + 7 ), new Vector3( 5, width * 0.98f, 9 ), trim );
-
-		if ( Model.Van )
+		if ( !string.IsNullOrEmpty( Model.ModelPath ) )
 		{
-			Part( new Vector3( -length * 0.08f, 0, floor + size.z * 0.72f ), new Vector3( length * 0.84f, width * 0.96f, size.z * 0.56f ), Paint );
-			Part( new Vector3( length * 0.3f, 0, floor + size.z * 0.74f ), new Vector3( length * 0.1f, width * 0.98f, size.z * 0.3f ), dark, glass );
+			// Somebody's own model. It only needs its middle on the ground and its nose along X.
+			var shell = new GameObject( _visuals, true, "Body" );
+			shell.LocalPosition = Vector3.Up * 3;
+			var body = shell.AddComponent<ModelRenderer>();
+			body.Model = Sandbox.Model.Load( Model.ModelPath );
+			_paint.Add( body );
 		}
 		else
 		{
-			// Cabin: dark glass with a painted roof on top
-			Part( new Vector3( -length * 0.05f, 0, floor + size.z * 0.63f ), new Vector3( length * 0.52f, width * 0.86f, size.z * 0.36f ), dark, glass );
-			Part( new Vector3( -length * 0.06f, 0, floor + size.z * 0.83f ), new Vector3( length * 0.42f, width * 0.84f, 4 ), Paint );
-			Part( new Vector3( -length * 0.06f, 0, floor + size.z * 0.63f ), new Vector3( 5, width * 0.88f, size.z * 0.36f ), Paint );
+			// A new vehicle with no body of its own borrows one
+			var name = Model.Body ?? Model.Id;
+			if ( !CarModels.Exists( name ) )
+				name = Model.Van ? "van" : "sedan";
+
+			foreach ( var (part, renderer) in CarModels.Build( _visuals, name, Paint ) )
+			{
+				if ( part == "paint" ) _paint.Add( renderer );
+				else if ( part == "headlight" ) _headlights.Add( renderer );
+				else if ( part == "taillight" ) _taillights.Add( renderer );
+			}
 		}
 
-		foreach ( var side in new[] { -1f, 1f } )
+		if ( Model.Plates != default )
 		{
-			Part( new Vector3( length * 0.5f + 0.5f, side * width * 0.36f, floor + size.z * 0.28f ), new Vector3( 2, width * 0.18f, 7 ), new Color( 1.6f, 1.55f, 1.3f ) );
-			Part( new Vector3( -length * 0.5f - 0.5f, side * width * 0.38f, floor + size.z * 0.3f ), new Vector3( 2, width * 0.14f, 7 ), new Color( 0.9f, 0.05f, 0.04f ) );
-			Part( new Vector3( length * 0.16f, side * (width * 0.5f + 4), floor + size.z * 0.5f ), new Vector3( 4, 8, 6 ), trim );
+			PlateText( new Vector3( Model.Plates.x + 0.3f, 0, Model.Plates.y ), 180 );
+			PlateText( new Vector3( -Model.Plates.z - 0.3f, 0, Model.Plates.w ), 0 );
 		}
 
-		Part( new Vector3( -length * 0.5f - 1, 0, floor + size.z * 0.26f ), new Vector3( 1.5f, 22, 7 ), Color.White );
-
-		var roof = floor + size.z * (Model.Van ? 1.02f : 0.88f) + 3;
 		if ( Model.Siren )
 		{
-			_sirenRed = Part( new Vector3( -length * 0.02f, width * 0.2f, roof ), new Vector3( 9, width * 0.34f, 6 ), Color.Red );
-			_sirenBlue = Part( new Vector3( -length * 0.02f, -width * 0.2f, roof ), new Vector3( 9, width * 0.34f, 6 ), Color.Blue );
+			_sirenRed = Lamp( Model.SirenAt + Vector3.Left * Model.SirenWidth * 0.29f );
+			_sirenBlue = Lamp( Model.SirenAt + Vector3.Right * Model.SirenWidth * 0.29f );
 
 			var lamp = new GameObject( _visuals, true, "Siren light" );
-			lamp.LocalPosition = new Vector3( 0, 0, roof + 14 );
+			lamp.LocalPosition = Model.SirenAt + Vector3.Up * 12;
 			_sirenLight = lamp.AddComponent<PointLight>();
 			_sirenLight.Radius = 420;
 			_sirenLight.Shadows = false;
@@ -237,36 +239,58 @@ public sealed partial class Vehicle
 			var hub = new GameObject( _visuals, true, $"Wheel {i}" );
 			hub.LocalPosition = WheelAnchor( i );
 
-			// The engine's sphere is 64 across. Squashed flat, it makes a decent tyre.
-			var tyre = new GameObject( hub, true, "Tyre" );
-			var renderer = tyre.AddComponent<ModelRenderer>();
-			renderer.Model = Sandbox.Model.Load( "models/dev/sphere.vmdl" );
-			renderer.MaterialOverride = Material.Load( "materials/default/white.vmat" );
-			renderer.Tint = new Color( 0.03f, 0.03f, 0.03f );
-			tyre.LocalScale = new Vector3( WheelRadius * 2 / 64f, 11 / 64f, WheelRadius * 2 / 64f );
+			// The outside of the wheel faces left, so the right ones turn round
+			var face = new GameObject( hub, true, "Face" );
+			face.LocalRotation = Rotation.FromYaw( i % 2 == 0 ? 0 : 180 );
 
-			var rim = new GameObject( hub, true, "Rim" );
-			var rimRenderer = rim.AddComponent<ModelRenderer>();
-			rimRenderer.Model = Sandbox.Model.Load( "models/dev/box.vmdl" );
-			rimRenderer.MaterialOverride = Material.Load( "materials/default/white.vmat" );
-			rimRenderer.Tint = new Color( 0.55f, 0.56f, 0.58f );
-			rim.LocalScale = new Vector3( 11 / 50f, 11.5f / 50f, 11 / 50f );
+			if ( string.IsNullOrEmpty( Model.WheelPath ) )
+				CarModels.Build( face, Model.Wheels, Color.White );
+			else
+				face.AddComponent<ModelRenderer>().Model = Sandbox.Model.Load( Model.WheelPath );
 
 			_wheels.Add( hub );
 		}
 	}
 
-	ModelRenderer Part( Vector3 position, Vector3 size, Color color, string material = "materials/default/white.vmat" )
+	ModelRenderer Lamp( Vector3 position )
 	{
-		var go = new GameObject( _visuals, true, "Part" );
+		var go = new GameObject( _visuals, true, "Siren" );
 		go.LocalPosition = position;
-		go.LocalScale = size / 50f;
+		go.LocalScale = new Vector3( 9, Model.SirenWidth * 0.36f, 4.4f ) / 50f;
 
 		var renderer = go.AddComponent<ModelRenderer>();
 		renderer.Model = Sandbox.Model.Load( "models/dev/box.vmdl" );
-		renderer.MaterialOverride = Material.Load( material );
-		renderer.Tint = color;
+		renderer.MaterialOverride = Material.Load( "materials/serious/car_light.vmat" );
 		return renderer;
+	}
+
+	void PlateText( Vector3 position, float yaw )
+	{
+		var go = new GameObject( _visuals, true, "Plate" );
+		go.LocalPosition = position;
+		go.LocalRotation = Rotation.FromYaw( yaw );
+
+		var text = go.AddComponent<TextRenderer>();
+		text.Text = Plate;
+		text.FontSize = 64;
+		text.FontWeight = 700;
+		text.Scale = 0.04f;
+		text.Color = new Color( 0.05f, 0.08f, 0.2f );
+	}
+
+	void UpdateLights()
+	{
+		var on = Driver.IsValid() && !IsBroken;
+
+		foreach ( var light in _headlights )
+			light.Tint = on ? CarModels.HeadlightOn : CarModels.HeadlightOff;
+
+		foreach ( var light in _taillights )
+			light.Tint = on && Braking ? CarModels.BrakeLight : on ? CarModels.TaillightOn : CarModels.TaillightOff;
+
+		// A respray shows straight away
+		foreach ( var part in _paint )
+			part.Tint = Paint;
 	}
 
 	void UpdateWheels()

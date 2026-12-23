@@ -20,12 +20,13 @@ To try multiplayer, join your own game with a second copy from the network menu 
 | | |
 |---|---|
 | Characters | Three each, with a background, permanent death, and names people only learn when you introduce yourself |
+| Character creator | Faces, skin, eyes, age, hair, facial hair, clothes and extras on a person you can turn round. Change outfits later at the clothes rail in the 24/7 |
 | Items | Weight, stacks, dropping, giving, shops, and a stash at home |
 | Public jobs | Courier, cab driver, construction worker and trash collector. Walk in and sign on |
 | Metal detecting | Follow the signal, dig, and sell what you find |
 | Skills | Six things people get better at by doing them. `/skills` |
-| The drug trade | Hidden fields, a lab and buyers. They all move, run out, and limit what one person gets |
-| Black market | Hidden, moving, different stock each time, and marked bills only |
+| The drug trade | A grow room under the diner, a cocaine warehouse, a meth lab and three buyers. They run out, restock, and limit what one person gets |
+| Black market | Hidden, different stock each time, and marked bills only |
 | Bank vault | Three rounds of drilling with the whole police force on the way |
 | Whitelisted jobs | Police, paramedic, gun shop, mechanic, dealership and hardware store. Apply at the counter, and the boss reads it, calls you in and hires you |
 | Businesses | Apply to the city to own one. Prices, stock that couriers bring, wages, commission, bills, and books the police can go over |
@@ -52,7 +53,7 @@ Whoever hosts is an admin. Type these in chat (T):
 | `/owner me gun_shop` | Makes you own a business, for free |
 | `/applications` | Everything people have applied for |
 | `/hidden` | Lists where every hidden place is. `/hidden lab` takes you there |
-| `/movehidden` | Moves them all now |
+| `/movehidden` | Restocks and reopens them all now, and moves any that can move |
 | `/rank me 3` | Sets your rank in the job you have |
 | `/status me hunger 10` | Sets hunger or thirst |
 | `/down me` and `/revive me` | Tries out the medical side |
@@ -95,7 +96,9 @@ Type these in the server console. They're saved.
 | `serious.max_jail_minutes` | 30 | |
 | `serious.character_slots` | 3 | |
 | `serious.pay_minutes` | 10 | |
-| `serious.move_minutes` | 40 | Roughly how long a hidden place stays put |
+| `serious.move_minutes` | 40 | Roughly how long until a hidden place restocks, or moves if it can |
+| `serious.moving_places` | false | Hidden places without a permanent spot in the map turn up around the city and keep moving |
+| `serious.shut_minutes` | 20 | How long a hidden place stays shut after a police raid |
 | `serious.heist_police` | 0 | Police needed on duty for the bank vault. **Raise this on a real server** |
 | `serious.needs` | true | Hunger and thirst |
 
@@ -111,6 +114,6 @@ On a dedicated server, make yourself an admin with `serious_admin <your steamid6
 
 The code was written for this project. Bongo RP and DarkRP for s&box were studied for ideas, and none of their code or
 assets are used. The project settings started from Facepunch's Sandbox, which is MIT licensed. Models, clothing,
-weapons and most sounds ship with s&box. The engine, siren, lock and message sounds, the city, and
-everything in `Assets/materials/serious` were made for this project. The lettering on the signs uses fonts under the
+weapons and most sounds ship with s&box. The engine, siren, lock and message sounds, the city, the
+vehicles, and everything in `Assets/materials/serious` were made for this project. The lettering on the signs uses fonts under the
 SIL Open Font License.

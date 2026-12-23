@@ -20,6 +20,9 @@ public sealed partial class Vehicle : Component, Component.IPressable, Component
 	/// <summary>Steering angle in degrees, sent by the driver so everyone sees the wheels turn.</summary>
 	[Sync] public float Steer { get; set; }
 
+	/// <summary>Sent by the driver so everyone sees the brake lights.</summary>
+	[Sync] public bool Braking { get; set; }
+
 	/// <summary>Server only: the character whose car this is, or empty.</summary>
 	public string OwnerId { get; set; } = "";
 
@@ -93,13 +96,18 @@ public sealed partial class Vehicle : Component, Component.IPressable, Component
 		vehicle.Health = model.Health;
 		vehicle.Physics = body;
 
-		var front = size.x * 0.02f;
-		var back = -size.x * 0.2f;
-		var side = size.y * 0.24f;
-		vehicle.Seats.Add( AddSeat( go, "Driver", new Vector3( front, side, 14 ), size.y ) );
-		vehicle.Seats.Add( AddSeat( go, "Passenger", new Vector3( front, -side, 14 ), size.y ) );
-		vehicle.Seats.Add( AddSeat( go, "Back left", new Vector3( back, side, 14 ), size.y ) );
-		vehicle.Seats.Add( AddSeat( go, "Back right", new Vector3( back, -side, 14 ), size.y ) );
+		var front = model.SeatAt.x;
+		var back = front - 32;
+		var side = size.y * 0.235f;
+		var height = model.SeatAt.z;
+		vehicle.Seats.Add( AddSeat( go, "Driver", new Vector3( front, side, height ), size.y ) );
+		vehicle.Seats.Add( AddSeat( go, "Passenger", new Vector3( front, -side, height ), size.y ) );
+
+		if ( model.BackSeats )
+		{
+			vehicle.Seats.Add( AddSeat( go, "Back left", new Vector3( back, side, height ), size.y ) );
+			vehicle.Seats.Add( AddSeat( go, "Back right", new Vector3( back, -side, height ), size.y ) );
+		}
 
 		go.NetworkSpawn( new NetworkSpawnOptions
 		{
@@ -116,10 +124,10 @@ public sealed partial class Vehicle : Component, Component.IPressable, Component
 		go.LocalPosition = position;
 
 		var eyes = new GameObject( go, true, "Eyes" );
-		eyes.LocalPosition = new Vector3( 6, 0, 34 );
+		eyes.LocalPosition = new Vector3( 4, 0, 44 );
 
 		var exit = new GameObject( go, true, "Exit" );
-		exit.LocalPosition = new Vector3( 0, MathF.Sign( position.y ) * (width * 0.5f + 14), 4 );
+		exit.LocalPosition = new Vector3( 0, MathF.Sign( position.y ) * (width * 0.5f + 14), 14 - position.z + 4 );
 
 		var seat = go.AddComponent<VehicleSeat>();
 		seat.SeatPosition = go;

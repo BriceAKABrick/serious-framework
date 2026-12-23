@@ -97,7 +97,7 @@ public sealed partial class Character : Component, Component.IPressable
 		renderer.Model = Model.Load( "models/citizen_human/human.vmdl" );
 
 		var dresser = go.AddComponent<Dresser>();
-		dresser.Source = Dresser.ClothingSource.OwnerConnection;
+		dresser.Source = Dresser.ClothingSource.Manual;
 		dresser.BodyTarget = renderer;
 
 		var controller = go.AddComponent<PlayerController>();
@@ -227,7 +227,8 @@ public sealed partial class Character : Component, Component.IPressable
 
 	// Looks -------------------------------------------------------------------------------------------------------
 
-	string _wearing;
+	string _uniform;
+	string _look;
 
 	void UpdateLook()
 	{
@@ -249,35 +250,22 @@ public sealed partial class Character : Component, Component.IPressable
 		UpdateHeldModel();
 
 		var uniform = OnDuty ? JobId : "";
-		if ( uniform != _wearing && HasCharacter )
+		if ( HasCharacter && (uniform != _uniform || LookText != _look) )
 			ApplyUniform();
 	}
 
-	/// <summary>Dresses the body in the player's own clothes, plus the job's uniform while on duty.</summary>
+	/// <summary>Dresses the body the way they made themselves, plus the job's uniform while on duty.</summary>
 	void ApplyUniform()
 	{
 		if ( !Body.IsValid() || Application.IsDedicatedServer ) return;
 
-		_wearing = OnDuty ? JobId : "";
+		_uniform = OnDuty ? JobId : "";
+		_look = LookText;
 
 		var dresser = GetComponent<Dresser>();
 		if ( !dresser.IsValid() ) return;
 
-		var owner = Network.Owner;
-		var outfit = owner is null ? new ClothingContainer() : ClothingContainer.CreateFromConnection( owner );
-		outfit ??= new ClothingContainer();
-
-		if ( OnDuty && Job is not null )
-		{
-			foreach ( var path in Job.Uniform )
-			{
-				var clothing = ResourceLibrary.Get<Clothing>( path );
-				if ( clothing is not null )
-					outfit.Add( clothing );
-			}
-		}
-
-		dresser.Apply( outfit );
+		(Appearance.Read( LookText ) ?? Appearance.Random( PublicId )).Apply( dresser, OnDuty ? Job?.Uniform : null );
 	}
 
 	// Pressing E on someone ---------------------------------------------------------------------------------------

@@ -161,6 +161,8 @@ class Scene:
         self.props.append((model, x, y, z, turn, scale)); self.object(model.split('/')[-1][:-5], (x, y, z), yaw(turn), c, parent=parent, scale=vec(scale, scale, scale))
 
     def save(self, path, title):
+        def tidy(o): o.pop('origin', None); [tidy(k) for k in o['Children']]
+        for o in self.root: tidy(o)
         used = {'SceneProperties': {'NetworkInterpolation': True, 'PhysicsMode': 'Physics3D', 'TimeScale': 1, 'WantsSystemScene': True, 'Metadata': {}, 'NavMesh': {'Enabled': False}}, 'ResourceVersion': 3, 'Title': title, 'Description': None, '__references': [], '__version': 3}
         with open(path, 'w', newline='\n') as f: json.dump({'__guid': guid('scene', title), 'GameObjects': self.root, **used}, f, indent=1)
         off = 8 + 32 * len(self.blobs); head = struct.pack('<ii', 1, len(self.blobs)); body = b''

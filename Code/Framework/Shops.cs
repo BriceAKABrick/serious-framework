@@ -79,10 +79,33 @@ public sealed class VehicleModel
 	public float Health { get; set; } = 1000;
 	public bool Siren { get; set; }
 
-	/// <summary>Body size: length, width, height.</summary>
-	public Vector3 Size { get; set; } = new Vector3( 184, 76, 54 );
+	/// <summary>Body size without the wheels: length, width, height.</summary>
+	public Vector3 Size { get; set; } = new Vector3( 186, 74, 47 );
 
-	/// <summary>Tall and boxy instead of a saloon. Used by the ambulance and the van.</summary>
+	/// <summary>A body from Assets/vehicles, without the .car. Leave it empty to use the one named after Id.</summary>
+	public string Body { get; set; }
+
+	/// <summary>A wheel from Assets/vehicles: wheel_five, wheel_sport, wheel_steel or wheel_work.</summary>
+	public string Wheels { get; set; } = "wheel_five";
+
+	/// <summary>Use your own .vmdl instead of a body from Assets/vehicles.</summary>
+	public string ModelPath { get; set; }
+
+	/// <summary>Your own .vmdl wheel, 28 across, with its outside facing left (+Y).</summary>
+	public string WheelPath { get; set; }
+
+	/// <summary>Where the driver sits: how far forward, and how high their feet are.</summary>
+	public Vector3 SeatAt { get; set; } = new Vector3( 6, 0, 8 );
+	public bool BackSeats { get; set; } = true;
+
+	/// <summary>Where the plate numbers go: front distance and height, then back distance and height. Zero for none.</summary>
+	public Vector4 Plates { get; set; }
+
+	/// <summary>The middle of the light bar, and how wide it is.</summary>
+	public Vector3 SirenAt { get; set; } = new Vector3( -8, 0, 66.6f );
+	public float SirenWidth { get; set; } = 46;
+
+	/// <summary>Tall and boxy, so it gets a taller box to bump into. Used by the ambulance and the van.</summary>
 	public bool Van { get; set; }
 
 	/// <summary>Civilian cars like this are parked around town to be stolen.</summary>

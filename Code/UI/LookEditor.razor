@@ -1,0 +1,220 @@
+@using Sandbox;
+@using Sandbox.UI;
+@inherits Panel
+@namespace Serious
+
+<root>
+	<div class="side">
+		<div class="pages">
+			@foreach ( var page in Pages )
+			{
+				<div class="page @(page.Id == Page ? "on" : "")" @onclick=@(() => Page = page.Id)>
+					<i>@page.Icon</i>
+					<div>@page.Name</div>
+				</div>
+			}
+		</div>
+
+		<div class="rows">
+			@if ( Page == "you" )
+			{
+				<div class="row">
+					<div class="label">First name</div>
+					<TextEntry Value:bind=@First MaxLength=@(20) Placeholder="Walter" />
+				</div>
+				<div class="row">
+					<div class="label">Last name</div>
+					<TextEntry Value:bind=@Last MaxLength=@(20) Placeholder="Hale" />
+				</div>
+				<div class="row">
+					<div class="label">Where they come from, and what they want</div>
+					<TextEntry class="tall" Value:bind=@Background MaxLength=@(600) Multiline=@true Placeholder="Moved here after the plant closed. Owes his brother money." />
+				</div>
+				<div class="hint">Use a realistic name. People won't know it until you introduce yourself.</div>
+			}
+			else
+			{
+				@foreach ( var slot in Wardrobe.Slots.Where( x => x.Group == Page ) )
+				{
+					var item = Look.ItemIn( slot.Id );
+					var choices = Wardrobe.In( slot.Id );
+					var number = item is null ? 0 : choices.IndexOf( item ) + 1;
+
+					<div class="row">
+						<div class="top">
+							<div class="label">@slot.Name</div>
+							<div class="count">@($"{number} / {choices.Count}")</div>
+						</div>
+						<div class="pick">
+							<div class="arrow" @onclick=@(() => Step( slot, -1 ))><i>chevron_left</i></div>
+							<div class="name">@(item?.Name ?? "None")</div>
+							<div class="arrow" @onclick=@(() => Step( slot, 1 ))><i>chevron_right</i></div>
+						</div>
+						@if ( item is { CanTint: true } )
+						{
+							<div class="slide">
+								<div class="swatch" style="background-color: @(Swatch( slot.Id, item ))"></div>
+								<SliderControl Min=@(0f) Max=@(1f) Step=@(0.01f) Value=@(Look.TintOf( slot.Id )) OnValueChanged=@(( float value ) => Tint( slot.Id, value )) />
+							</div>
+						}
+					</div>
+				}
+
+				@if ( Page == "body" )
+				{
+					<div class="row">
+						<div class="label">Skin tone</div>
+						<div class="slide">
+							<SliderControl Min=@(0f) Max=@(1f) Step=@(0.01f) Value=@Look.Skin OnValueChanged=@(( float value ) => { Look.Skin = value; Changed(); }) />
+						</div>
+					</div>
+					<div class="row">
+						<div class="label">Eye color</div>
+						<div class="slide">
+							<div class="swatch" style="background-color: @(Dresser.EyeColorGradient.Evaluate( Look.Eyes ).Hex)"></div>
+							<SliderControl Min=@(0f) Max=@(1f) Step=@(0.01f) Value=@Look.Eyes OnValueChanged=@(( float value ) => { Look.Eyes = value; Changed(); }) />
+						</div>
+					</div>
+					@if ( Everything )
+					{
+						<div class="row">
+							<div class="top">
+								<div class="label">Age</div>
+								<div class="count">@Age</div>
+							</div>
+							<div class="slide">
+								<SliderControl Min=@(18f) Max=@(80f) Step=@(1f) Value=@((float)Age) OnValueChanged=@(( float value ) => SetAge( value )) />
+							</div>
+						</div>
+					}
+				}
+			}
+		</div>
+
+		<div class="buttons">
+			<button class="primary" @onclick=@Finish>@DoneLabel</button>
+			@if ( !ClothesOnly )
+			{
+				<button @onclick=@Surprise><i>casino</i></button>
+			}
+			<button @onclick=@(() => OnBack?.Invoke())>Back</button>
+		</div>
+	</div>
+
+	<LookPreview Look=@Look View=@View></LookPreview>
+	<div class="tip">Drag to turn, scroll to zoom</div>
+</root>
+
+@code
+{
+	/// <summary>The look being changed. Give it a copy, not the one in use.</summary>
+	public Appearance Look { get; set; } = new();
+
+	/// <summary>Ask for a name, an age and a background too.</summary>
+	public bool Everything { get; set; }
+
+	/// <summary>Only hair and clothes, for changing outfits in the city.</summary>
+	public bool ClothesOnly { get; set; }
+
+	public string DoneLabel { get; set; } = "Done";
+	public Action<LookEditor> OnDone { get; set; }
+	public Action OnBack { get; set; }
+
+	public string First { get; set; } = "";
+	public string Last { get; set; } = "";
+	public string Background { get; set; } = "";
+	public int Age { get; set; } = 25;
+
+	string _page;
+	int _version;
+
+	string Page
+	{
+		get => _page ?? (ClothesOnly ? "clothes" : "body");
+		set => _page = value;
+	}
+
+	string View => Page is "body" or "hair" or "extras" ? "head" : "body";
+
+	IEnumerable<(string Id, string Name, string Icon)> Pages
+	{
+		get
+		{
+			if ( !ClothesOnly ) yield return ("body", "Body", "face");
+			yield return ("hair", "Hair", "content_cut");
+			yield return ("clothes", "Clothes", "checkroom");
+			yield return ("extras", "Extras", "eyeglasses");
+			if ( Everything ) yield return ("you", "You", "badge");
+		}
+	}
+
+	void Changed()
+	{
+		_version++;
+		StateHasChanged();
+	}
+
+	void Step( WardrobeSlot slot, int way )
+	{
+		var choices = Wardrobe.In( slot.Id );
+		if ( choices.Count == 0 ) return;
+
+		// "None" comes before the first one, unless there has to be something
+		var none = slot.Required ? 0 : 1;
+		var current = Look.ItemIn( slot.Id );
+		var at = (current is null ? 0 : choices.IndexOf( current ) + none) + way;
+		var total = choices.Count + none;
+		at = (at + total) % total;
+
+		var tint = Look.TintOf( slot.Id );
+		Look.Wear( slot.Id, at < none ? null : choices[at - none] );
+
+		// Trying on haircuts shouldn't change its color
+		if ( slot.Group == "hair" && current is not null )
+			Look.SetTint( slot.Id, tint );
+		else if ( slot.Id == "beard" )
+			Look.SetTint( "beard", Look.TintOf( "hair" ) );
+
+		Changed();
+	}
+
+	void Tint( string slot, float value )
+	{
+		Look.SetTint( slot, value );
+		Changed();
+	}
+
+	void SetAge( float value )
+	{
+		Age = (int)MathF.Round( value );
+		Look.Age = Appearance.AgeFrom( Age );
+		Changed();
+	}
+
+	string Swatch( string slot, WardrobeItem item ) => item.Clothing.TintSelection.Evaluate( Look.TintOf( slot ) ).Hex;
+
+	void Surprise()
+	{
+		// Changed in place, because whoever opened this is holding on to it
+		var other = Appearance.Random( System.Random.Shared.Next() );
+		Look.Skin = other.Skin;
+		Look.Eyes = other.Eyes;
+		Look.Wearing = other.Wearing;
+		Changed();
+	}
+
+	void Finish()
+	{
+		// The name is on the last page, so go there first if it's missing
+		if ( Everything && (First.Trim().Length < 2 || Last.Trim().Length < 2) && Page != "you" )
+		{
+			Page = "you";
+			Changed();
+			return;
+		}
+
+		OnDone?.Invoke( this );
+	}
+
+	protected override int BuildHash() => System.HashCode.Combine( _version, Page, Everything, ClothesOnly, DoneLabel, Age, Look );
+}

@@ -17,6 +17,9 @@ public sealed class CharacterData
 	public int Age { get; set; } = 25;
 	public string Background { get; set; } = "";
 
+	/// <summary>Their Appearance, as text. Empty if they've never picked one.</summary>
+	public string Look { get; set; } = "";
+
 	/// <summary>Killed for good. Kept on file so the name stays in the records, but can't be played.</summary>
 	public bool Dead { get; set; }
 	public string DeathReason { get; set; }

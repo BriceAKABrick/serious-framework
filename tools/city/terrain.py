@@ -31,7 +31,7 @@ def town(x, y):
     return w
 
 # Flat places out past the ring road: the scrapyard, the back room, and the roads to them
-FLAT = [(4000, -3760, 5800, -2380), (-5450, 2380, -4000, 3560)]
+FLAT = [(4000, -3990, 6070, -2380), (-5450, 2380, -4000, 3560)]
 SPOTS = []           # hidden spots, filled in by city.py: level ground on a hillside
 
 def hills(x, y):
@@ -39,7 +39,7 @@ def hills(x, y):
     if d <= 0: return 0
     m = min([1] + [SMOOTH(0, 520, math.hypot(max(a - x, 0, x - c), max(b - y, 0, y - e))) for a, b, c, e in FLAT])
     n = math.sin(x / 640 + 1.3) * math.cos(y / 710 - .4) * .6 + math.sin((x + y) / 930 + 2) * .4
-    return SMOOTH(0, 1100, d) * (150 + 125 * n) * m + SMOOTH(1500, 4500, d) * 420
+    return SMOOTH(0, 1100, d) * (150 + 125 * n) * m + SMOOTH(1500, 4500, d) * 420 * m
 
 def raw(x, y): return town(max(-4125, min(4125, x)), max(-2865, min(2865, y))) + hills(x, y)
 
@@ -58,6 +58,7 @@ def height(x, y):
 XS = set(ramp_x) | {s * v for s in (-1, 1) for v in (255, 261, 700, 706, 3470, 3476, 4000, 4130)} | {-290, -3500, -2560, -2480, -1260, -1180} | set(range(-2430, -1290, 57)) | set(range(-1010, -460, 45))
 YS = set(ramp_y) | {1530, 1536, 1776, 1782, -1175, -1160, -2320, -1780, -1700} | set(range(-2310, -1170, 57)) | {-2870, 2870}
 XS |= set(range(-9500, -4130, 215)) | set(range(4130, 9501, 215)) | set(range(-4130, 4131, 236)); YS |= set(range(-7500, -2870, 215)) | set(range(2870, 7501, 215))
+YS |= set(range(-945, 1500, 215)) | {-2735, -2600, -2460, 2460, 2660}
 XS, YS = sorted(XS), sorted(YS)
 
 def cuts(a, b, lines): return [a] + [v for v in lines[bisect.bisect_right(lines, a):bisect.bisect_left(lines, b)] if v - a > .5 and b - v > .5] + [b]

@@ -245,7 +245,7 @@ public sealed partial class Character
 	{
 		var rows = extra.ToList();
 
-		foreach ( var recipe in Recipes.All.Where( x => x.Bench == bench && (x.CanMake?.Invoke( this ) ?? true) ) )
+		foreach ( var recipe in Recipes.All.Where( x => (x.Bench == bench || x.Bench.StartsWith( bench + "_" )) && (x.CanMake?.Invoke( this ) ?? true) ) )
 		{
 			var allowed = string.IsNullOrEmpty( recipe.Permission ) || Can( recipe.Permission );
 			var ready = allowed && recipe.Needs.All( x => HasItem( x.Key, x.Value ) );

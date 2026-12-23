@@ -1,0 +1,132 @@
+@import "/UI/Theme.scss";
+
+LookEditor
+{
+	position: absolute;
+	left: 0;
+	top: 0;
+	width: 100%;
+	height: 100%;
+	pointer-events: all;
+	background-color: #13171c;
+	font-family: $font;
+	color: $text;
+	@include controls;
+
+	.look-preview
+	{
+		position: absolute;
+		left: 460px;
+		top: 0;
+		right: 0;
+		bottom: 0;
+		pointer-events: all;
+		cursor: grab;
+	}
+
+	.tip
+	{
+		position: absolute;
+		right: 40px;
+		bottom: 32px;
+		font-size: 14px;
+		color: $muted;
+		pointer-events: none;
+	}
+
+	.side
+	{
+		width: 460px;
+		height: 100%;
+		flex-direction: column;
+		background-color: $panel-solid;
+		border-right: 1px solid $line;
+		z-index: 2;
+	}
+
+	.pages
+	{
+		flex-shrink: 0;
+		padding: 20px 20px 0 20px;
+		gap: 4px;
+		border-bottom: 1px solid $line;
+
+		.page
+		{
+			flex-grow: 1;
+			flex-basis: 0;
+			flex-direction: column;
+			align-items: center;
+			gap: 4px;
+			padding: 10px 0 12px 0;
+			font-size: 13px;
+			color: $muted;
+			cursor: pointer;
+			border-bottom: 3px solid transparent;
+
+			&:hover { color: $text; }
+			&.on { color: $text; border-bottom: 3px solid $accent; }
+		}
+	}
+
+	.rows
+	{
+		flex-grow: 1;
+		flex-shrink: 1;
+		flex-direction: column;
+		gap: 24px;
+		padding: 26px 28px;
+		overflow-y: scroll;
+	}
+
+	.row { flex-direction: column; gap: 8px; flex-shrink: 0; }
+	.top { justify-content: space-between; }
+	.label { font-size: 14px; color: $muted; }
+	.count { font-size: 14px; color: $muted; }
+	.hint { font-size: 14px; color: $muted; white-space: normal; }
+	.tall { height: 170px; align-items: flex-start; }
+
+	.pick
+	{
+		height: 46px;
+		align-items: center;
+		border-radius: 6px;
+		background-color: $raised;
+
+		.arrow
+		{
+			width: 48px;
+			height: 100%;
+			align-items: center;
+			justify-content: center;
+			border-radius: 6px;
+			cursor: pointer;
+			&:hover { background-color: $raised-hover; }
+			&:active { opacity: 0.7; }
+		}
+
+		.name { flex-grow: 1; justify-content: center; font-size: 16px; }
+	}
+
+	.slide
+	{
+		align-items: center;
+		gap: 12px;
+
+		.swatch { width: 26px; height: 26px; border-radius: 13px; border: 1px solid #ffffff40; flex-shrink: 0; }
+		.slidercontrol > .entry { display: none; }
+		.slidercontrol > .inner > .values { display: none; }
+		.slidercontrol > .inner > .track > .track-active { background-color: $accent; }
+	}
+
+	.buttons
+	{
+		flex-shrink: 0;
+		gap: 10px;
+		padding: 20px 28px 28px 28px;
+		border-top: 1px solid $line;
+
+		button { height: 48px; }
+		.primary { flex-grow: 1; }
+	}
+}

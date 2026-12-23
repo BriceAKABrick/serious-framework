@@ -37,8 +37,14 @@ public static class Config
 	[ConVar( "serious.needs", Flags, Help = "People get hungry and thirsty." )]
 	public static bool Needs { get; set; } = true;
 
-	[ConVar( "serious.move_minutes", Flags, Help = "Roughly how long a hidden place stays before it moves." )]
+	[ConVar( "serious.moving_places", Flags, Help = "Hidden places without a permanent home in the map keep moving around." )]
+	public static bool MovingPlaces { get; set; } = false;
+
+	[ConVar( "serious.move_minutes", Flags, Help = "Roughly how long until a hidden place restocks, or moves if it can." )]
 	public static float MoveMinutes { get; set; } = 40;
+
+	[ConVar( "serious.shut_minutes", Flags, Help = "How long a hidden place stays shut after the police raid it." )]
+	public static float ShutMinutes { get; set; } = 20;
 
 	[ConVar( "serious.heist_police", Flags, Help = "Police on duty needed before the bank vault can be drilled." )]
 	public static int HeistPolice { get; set; } = 0;

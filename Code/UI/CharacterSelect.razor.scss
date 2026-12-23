@@ -58,21 +58,4 @@ CharacterSelect
 			&:hover { background-color: $raised; }
 		}
 	}
-
-	.form
-	{
-		width: 720px;
-		flex-direction: column;
-		gap: 18px;
-		padding: 28px;
-		border-radius: 10px;
-		background-color: $raised;
-
-		.form-title { font-size: 21px; font-weight: 600; }
-		.row { gap: 14px; }
-		.field { flex-direction: column; gap: 6px; flex-grow: 1; flex-basis: 0; }
-		.field.small { flex-grow: 0; flex-basis: auto; width: 90px; }
-		.label { font-size: 14px; color: $muted; }
-		.tall { height: 120px; align-items: flex-start; }
-	}
 }

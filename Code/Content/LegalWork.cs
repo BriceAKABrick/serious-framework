@@ -23,7 +23,7 @@ public sealed class LegalWork : SeriousContent
 			Vehicles = new() { "cab" }
 		} );
 
-		VehicleModels.Add( new VehicleModel { Id = "cab", Name = "City Cab", Color = new Color( 0.92f, 0.68f, 0.08f ), TopSpeed = 86, Acceleration = 16, Health = 1100 } );
+		VehicleModels.Add( new VehicleModel { Id = "cab", Name = "City Cab", Color = new Color( 0.92f, 0.68f, 0.08f ), TopSpeed = 86, Acceleration = 16, Health = 1100, Wheels = "wheel_steel", Plates = new Vector4( 93.1f, 20.4f, 93.2f, 26.6f ) } );
 		Hooks.EverySecond.Add( TaxiRadio.Update );
 		Hooks.DutyChanged.Add( TaxiRadio.Stop );
 		Hooks.CharacterLeaving.Add( TaxiRadio.Stop );
@@ -76,7 +76,7 @@ public sealed class LegalWork : SeriousContent
 			business.Basics.Add( "metal_detector" );
 
 		ChatCommands.Add( "skills", "See what you're good at", ( who, text ) => who.OpenSkills() );
-		ChatCommands.Add( "movehidden", "Move every hidden place now", ( who, text ) =>
+		ChatCommands.Add( "movehidden", "Move or restock every hidden place now", ( who, text ) =>
 		{
 			HiddenPlaces.MoveAll();
 			ListHidden( who );
@@ -85,7 +85,7 @@ public sealed class LegalWork : SeriousContent
 		{
 			var place = HiddenPlaces.Active.FirstOrDefault( x => x.PlaceId == text );
 			if ( place.IsValid() )
-				who.TeleportTo( place.WorldPosition + place.WorldRotation.Backward * 40 + place.WorldRotation.Right * 130 + Vector3.Up * 10 );
+				who.TeleportTo( place.Permanent ? place.WorldPosition + Vector3.Up * 4 : place.WorldPosition + place.WorldRotation.Backward * 40 + place.WorldRotation.Right * 130 + Vector3.Up * 10 );
 			else
 				ListHidden( who );
 		}, adminOnly: true );

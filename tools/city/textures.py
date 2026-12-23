@@ -265,7 +265,7 @@ def signs():
     sign('guns', 'IRONSIDE ARMS', 'Bitter[w', (36, 40, 34), (206, 190, 146), weight=800, track=12)
     sign('diner', 'The Copper Kettle', 'Lora-Italic-Variable.ttf', (44, 92, 88), (250, 226, 184), glow=1.1, sub='BREAKFAST ALL DAY', fill=.8)
     sign('parking', 'CITY PARKING', 'Montserrat[w', (30, 82, 150), (255, 255, 255), weight=700, track=20)
-    for i, (a, b, c) in enumerate([('FOR RENT', (240, 236, 220), (160, 40, 30)), ('NORTH ROAD', (26, 74, 52), (245, 245, 240)), ('MAIN STREET', (26, 74, 52), (245, 245, 240)), ('ATM', (24, 92, 66), (255, 255, 255)), ('NO TRESPASSING', (240, 236, 220), (170, 36, 28)), ('EMERGENCY', (178, 34, 40), (255, 255, 255))]):
+    for i, (a, b, c) in enumerate([('FOR RENT', (240, 236, 220), (160, 40, 30)), ('NORTH ROAD', (26, 74, 52), (245, 245, 240)), ('MAIN STREET', (26, 74, 52), (245, 245, 240)), ('ATM', (24, 92, 66), (255, 255, 255)), ('NO TRESPASSING', (240, 236, 220), (170, 36, 28)), ('EMERGENCY', (178, 34, 40), (255, 255, 255)), ('STAFF ONLY', (34, 36, 40), (240, 236, 220))]):
         sign(a.lower().replace(' ', ''), a, 'Montserrat[w', b, c, weight=600, w=1024, h=256, track=10, glow=1.0 if a in ('ATM', 'EMERGENCY') else .2)
 
 def posters():
@@ -285,6 +285,6 @@ if __name__ == '__main__':
     for i, f in enumerate([(.86, .85, .81), (.86, .85, .81), (.16, .17, .18), (.16, .17, .18)]): window(f'window_{i}', f, i)
     awning('awning_red', (150, 38, 34), (232, 222, 204)); awning('awning_green', (36, 84, 62), (232, 222, 204)); awning('awning_blue', (36, 62, 112), (232, 222, 204))
     door(); bark(); leaves('leaves_oak', [(74, 98, 34), (88, 112, 40), (60, 84, 30)], 620, 1.5); leaves('leaves_lime', [(104, 122, 42), (120, 134, 52), (88, 108, 36)], 560, 1.2); leaves('hedge', [(44, 72, 32), (54, 84, 36), (36, 62, 28)], 1500, 1.)
-    flat('metal_dark', (.1, .105, .115), .45, .6); flat('metal_grey', (.46, .47, .48), .4, .7); flat('metal_green', (.07, .16, .125), .45, .2); flat('metal_white', (.78, .78, .76), .5); flat('wood_dark', (.2, .12, .075), .55, surface='wood'); flat('counter_top', (.13, .13, .135), .22); flat('lamp', (1, .86, .62), .4, 0, 5); flat('strip_light', (.94, .97, 1), .4, 0, 4); flat('cloth_blue', (.2, .3, .46), .95, surface='cloth'); flat('cloth_white', (.82, .82, .8), .95, surface='cloth'); flat('rubber', (.045, .045, .048), .9); flat('screen', (.12, .3, .5), .3, 0, 2)
+    flat('metal_dark', (.1, .105, .115), .45, .6); flat('metal_grey', (.46, .47, .48), .4, .7); flat('metal_green', (.07, .16, .125), .45, .2); flat('metal_white', (.78, .78, .76), .5); flat('wood_dark', (.2, .12, .075), .55, surface='wood'); flat('counter_top', (.13, .13, .135), .22); flat('lamp', (1, .86, .62), .4, 0, 5); flat('strip_light', (.94, .97, 1), .4, 0, 4); flat('cloth_blue', (.2, .3, .46), .95, surface='cloth'); flat('cloth_white', (.82, .82, .8), .95, surface='cloth'); flat('rubber', (.045, .045, .048), .9); flat('screen', (.12, .3, .5), .3, 0, 2); flat('grow_light', (1, .22, .82), .4, 0, 4); flat('sacking', (.42, .33, .2), .95, surface='cloth')
     signs(); posters()
     print(sum(os.path.getsize(os.path.join(OUT, f)) for f in os.listdir(OUT)) // 1024, 'KB')

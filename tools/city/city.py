@@ -6,6 +6,8 @@ from kit import *
 SCENES = os.path.join(os.path.dirname(os.path.abspath(__file__)), '../../Assets/scenes'); SCENE = SCENES + '/harlow.scene'
 R = rnd
 
+PIT = (1725, -878, 1905, -826)      # the stairs down behind the diner's counter
+
 # Ground and roads -----------------------------------------------------------------------------------------------------
 
 def ground():
@@ -16,7 +18,7 @@ def ground():
     m.box(-5080, 2750, -8, -4920, 3108, -.4, S('dirt'))
     for a in (-1, 1):
         for b in (-1, 1):
-            x0, x1 = sorted((a * 200, a * 3600)); y0, y1 = sorted((b * 200, b * 2400)); m.box(x0 + 10, y0 + 10, -8, x1 - 10, y1 - 10, 6, S('paving'))
+            x0, x1 = sorted((a * 200, a * 3600)); y0, y1 = sorted((b * 200, b * 2400)); around(m, PIT if (a, b) == (1, -1) else None, x0 + 10, y0 + 10, -8, x1 - 10, y1 - 10, 6, S('paving'))
             for q in ((x0, y0, x1, y0 + 10), (x0, y1 - 10, x1, y1), (x0, y0 + 10, x0 + 10, y1 - 10), (x1 - 10, y0 + 10, x1, y1 - 10)): m.box(q[0], q[1], -8, q[2], q[3], 6, STONE)
     # Verges round the outside of the ring road
     for q in ((-4120, 2800, 4120, 2812), (-4120, -2812, 4120, -2800)): m.box(q[0], q[1], -8, q[2], q[3], 5, STONE)
@@ -179,6 +181,10 @@ def store():
         if x != 1950: gondola(m, 'y', x, 460, 680)
     gondola(m, 'y', 1862, 500, 660, rows=2); gondola(m, 'y', 2040, 500, 660, rows=2); cooler(b, 'w', 440, 860, 2248); shelf(m, 'e', 420, 860, 1652, rows=4)
     m.box(1700, 372, 8, 1790, 392, 44, WHITE); m.panel('n', 1702, 1788, 20, 42, 392.4, S('goods_0')); [sc.prop(P('shop/shopping_basket/shopping_basket'), 2085, 385, 8 + i * 5, i * 3, b.o, solid=False) for i in range(4)]
+    # A clothes rail and a mirror by the window
+    for x in (2128, 2232): m.cbox(x, 396, 8, 3, 3, 60, GREY); m.cbox(x, 396, 8, 4, 26, 3, GREY)
+    m.box(2127, 394.6, 66, 2233, 397.4, 69, GREY); [m.cbox(2140 + i * 9.6, 396, 34 + (i % 3) * 3, 3.4, 17, 31 - (i % 3) * 3, S(c)) for i, c in enumerate(('cloth_blue', 'red', 'metal_dark', 'cloth_white', 'orange', 'metal_green', 'blue', 'sacking', 'cloth_white'))]
+    station('Wardrobe', 'wardrobe_1', 'Clothes rail', 'checkroom', 'Change your hair and clothes', 2126, 384, 8, 2234, 408, 70, b.o)
     b.lights(2, 2, 400); b.done()
 
 def hardware():
@@ -248,7 +254,7 @@ def gun_shop():
     m.box(690, -470, 8, 750, -560, 40, WOOD); b.g.box(690, -470, 40, 750, -560, 50, GLASS); m.box(694, -474, 40, 746, -556, 41, S('rug_red')); [m.cbox(720, -490 - i * 17, 41, 34, 5, 3, DARK) for i in range(4)]; b.lights(2, 2, 330, '1.5,1.3,1.05,1'); b.done()
 
 def diner():
-    b = Building('Diner', 1320, 1980, -1, 540, S('stucco_cream'), B('wall/wallpaper_a'), B('floor/tile_a2'), CPLASTER); m, t = b.f, b.t
+    b = Building('Diner', 1320, 1980, -1, 540, S('stucco_cream'), B('wall/wallpaper_a'), B('floor/tile_a2'), CPLASTER, pit=PIT); m, t = b.f, b.t
     b.shopfront((0, 100, 98), z0=34, z1=120, frame=S('red')); b.upper(2, (0, 1)); b.sign('diner', 44, z=138) ; b.awning(1346, 1580, 'green', 136, 50); b.awning(1720, 1954, 'green', 136, 50); b.rooftop(4); b.back_door(-200)
     counter(m, 1450, -740, 1850, -780, S('red'), WHITE); station('Shop', 'diner', 'Diner counter', 'storefront', 'Buy things', 1450, -740, 8, 1700, -780, 54, b.o, ShopId='diner'); till(m, 1750, -764, 'n'); station('Register', 'register_3', 'the diner', 'point_of_sale', 'Rob the register', 1729, -744, 50, 1771, -784, 78, b.o); clerk(1590, -812, 'n', 72, ['jumper/turtleneck/turtleneck_white'], b.o)
     for x in range(1475, 1700, 45): m.cylinder(x, -716, 8, 8, 2, GREY, 12); m.cylinder(x, -716, 10, 2.4, 19, GREY, 8); m.cylinder(x, -716, 29, 8, 4, S('red'), 12)
@@ -261,7 +267,7 @@ def diner():
             for q in (-1, 1): m.cbox(x, y + q * 34, 8, 70, 22, 10, DARK); m.cbox(x, y + q * 34, 18, 70, 24, 7, S('leather')); m.cbox(x, y + q * 45, 18, 70, 5, 30, S('leather'))
             m.cylinder(x + side * 20, y, 37, 1.6, 6, S('red'), 8); m.cylinder(x + side * 20, y + 5, 37, 1.6, 6, S('gold'), 8); b.t.cylinder(x, y, 96, 11, 8, S('red'), 12, 4); b.t.cylinder(x, y, 95, 7, 1.4, S('lamp'), 10); t.box(x - .6, y - .6, 104, x + .6, y + .6, CEIL, DARK)
     for x, y in ((1570, -480), (1730, -480), (1650, -590)): round_table(m, x, y); [sc.prop(P('home/bentwood_chair/bentwood_chair'), x + dx * 30, y + dy * 30, 8, a, b.o) for dx, dy, a in ((-1, 0, 0), (1, 0, 180))]
-    b.lights(2, 2, 400, '1.55,1.3,1,1'); b.done()
+    b.lights(2, 2, 400, '1.55,1.3,1,1'); grow_room(b); b.done()
 
 def parking_garage():
     b = Building('Public Garage', 2440, 3260, -1, 620, CONC, PAINTED, S('asphalt'), CONC, trim=GREY); m, t = b.f, b.t
@@ -391,8 +397,8 @@ def streets():
         if x: lamp(m, x, 216, 's')
         if abs(x + 400) > 200 and x + 400 < 3500: lamp(m, x + 400, -216, 'n')
     for y in (700, 1500, 2150): lamp(m, 216, y, 'w'); lamp(m, -216, y - 350, 'e'); lamp(m, 216, -y + 350, 'w'); lamp(m, -216, -y, 'e')
-    for x in range(-3300, 3301, 1100): lamp(m, x, 2384, 'n'); lamp(m, x, -2384, 's')
-    for y in range(-1800, 1801, 900): lamp(m, 3584, y, 'e'); lamp(m, -3584, y, 'w')
+    for x in (x for x in range(-3300, 3301, 1100) if x): lamp(m, x, 2384, 'n'); lamp(m, x, -2384, 's')
+    for y in (y for y in range(-1800, 1801, 900) if y): lamp(m, 3584, y, 'e'); lamp(m, -3584, y, 'w')
     # Street trees in their grates
     for x in list(range(-3380, -400, 420)) + list(range(480, 3500, 420)):
         for s in (1, -1):
@@ -414,7 +420,7 @@ def streets():
             for q in (0, 1, 2): X, Y = (a * (212 + q * 38), b * 212) if q else (a * 212, b * 212); f.cylinder(X, Y, 6, 4, 34, DARK, 10); f.cylinder(X, Y, 34, 4.4, 3, WHITE, 10)
     traffic_light(f, 222, 236, 's', False) ; traffic_light(f, -222, -236, 'n', False); traffic_light(f, 236, -222, 'e', True); traffic_light(f, -236, 222, 'w', True)
     for s, n in ((-1, 'mainstreet'), (1, 'northroad')): f.cylinder(s * 330, 226, 6, 2.5, 130, DARK, 8); f.box(s * 330 - 40, 224, 112, s * 330 + 40, 228, 132, DARK); [f.panel(q, s * 330 - 39, s * 330 + 39, 112.6, 131.4, 226 + (2.4 if q == 'n' else -2.4), S('sign_' + ('mainstreet' if s < 0 else 'mainstreet'))) for q in 'ns']
-    for x, y, r in ((-226, 2330, 1), (226, 2330, 1)): f.cylinder(x, y, 6, 2.5, 130, DARK, 8); f.box(x - 40, y - 2, 112, x + 40, y + 2, 132, DARK); [f.panel(q, x - 39, x + 39, 112.6, 131.4, y + (2.4 if q == 'n' else -2.4), S('sign_northroad')) for q in 'ns']
+    for x, y, r in ((-244, 2330, 1), (244, 2330, 1)): f.cylinder(x, y, 6, 2.5, 130, DARK, 8); f.box(x - 40, y - 2, 112, x + 40, y + 2, 132, DARK); [f.panel(q, x - 39, x + 39, 112.6, 131.4, y + (2.4 if q == 'n' else -2.4), S('sign_northroad')) for q in 'ns']
     # Postboxes, cabinets, parking signs, a bus shelter each way
     for x, y, a in ((-640, 238, 270), (2300, -238, 90), (-2520, -238, 90)): sc.prop(P('street/postbox/postbox'), x, y, 6, a)
     for x, y, a in ((-3500, 330, 270), (1430, 640, 270), (3270, -330, 90)): sc.prop(P('street/street_cabinets/street_cabinet_large'), x, y, 6, a)
@@ -444,7 +450,9 @@ def alleys():
     # Lock-ups at the near end of each alley, with roller doors
     for s in (-1, 1):
         for i in range(3):
-            c = s * (330 + i * 128); m.box(c - 64, 1540, 6, c + 64, 1760, 112, {'all': S('brick_brown'), 'up': ROOF}); slab(m, 's', c - 48, c + 48, 6, 94, 1540, 1, DARK); [slab(m, 's', c - 47, c + 47, 8 + k * 7, 13.4 + k * 7, 1539, 2, S(('metal_green', 'blue', 'red')[i])) for k in range(12)]; slab(m, 's', c - 64, c + 64, 100, 106, 1540, 4, STONE)
+            c = s * (330 + i * 128)
+            if (s, i) == (1, 2): lock_up(m, c); continue
+            m.box(c - 64, 1540, 6, c + 64, 1760, 112, {'all': S('brick_brown'), 'up': ROOF}); slab(m, 's', c - 48, c + 48, 6, 94, 1540, 1, DARK); [slab(m, 's', c - 47, c + 47, 8 + k * 7, 13.4 + k * 7, 1539, 2, S(('metal_green', 'blue', 'red')[i])) for k in range(12)]; slab(m, 's', c - 64, c + 64, 100, 106, 1540, 4, STONE)
     # Poles and wires down the north alley
     for s in (-1, 1):
         xs = [s * x for x in (300, 900, 1650, 2400, 3150, 3520)]
@@ -519,8 +527,10 @@ def works():
     for i, (x, y, n) in enumerate(((520, -1260, 2), (520, -1370, 3), (520, -1480, 1), (840, -1260, 1), (840, -1370, 2), (560, -2210, 2), (560, -2100, 1), (880, -2210, 3))): [con(1 + (i + k) % 6, x + k * R.randint(-8, 8), y, 6.6 + k * 113, R.choice((0, 180))) for k in range(n)]
     # Two sheds
     for x0, x1, y0, y1, c in ((1160, 1760, -1640, -1220, 'metal_green'), (1160, 1760, -2280, -1860, 'metal_grey')):
-        m.box(x0, y0, 6, x1, y1, 40, BLOCK); m.box(x0 + 2, y0 + 2, 40, x1 - 2, y1 - 2, 190, S(c)); [m.box(x, y0, 40, x + 5, y1, 190, S(c)) for x in range(x0, x1, 14)]; [m.box(x0, y, 40, x1, y + 5, 190, S(c)) for y in range(y0, y1, 14)]; ym = (y0 + y1) / 2; poly(m, [(x0 - 10, y0 - 12, 188), (x1 + 10, y0 - 12, 188), (x1 + 10, ym, 250), (x0 - 10, ym, 250)], S('metal_grey')); poly(m, [(x1 + 10, y1 + 12, 188), (x0 - 10, y1 + 12, 188), (x0 - 10, ym, 250), (x1 + 10, ym, 250)], S('metal_grey')); poly(m, [(x0, y1, 190), (x0, y0, 190), (x0, ym, 246)], S(c)); poly(m, [(x1, y0, 190), (x1, y1, 190), (x1, ym, 246)], S(c))
-        f, at = ('s', y0) if y0 > -1700 else ('n', y1); [slab(m, f, x - 70, x + 70, 6, 138, at, 6, DARK) or [slab(m, f, x - 66, x + 66, 8 + k * 9, 15 + k * 9, at, 8, GREY) for k in range(14)] for x in (x0 + 160, x1 - 160)]; door_panel(m, f, (x0 + x1) / 2, 7, at + (-3 if f == 's' else 3))
+        if c == 'metal_grey': warehouse(m, x0, x1, y0, y1, S(c), o)
+        else: m.box(x0, y0, 6, x1, y1, 40, BLOCK); m.box(x0 + 2, y0 + 2, 40, x1 - 2, y1 - 2, 190, S(c)); [m.box(x, y0, 40, x + 5, y1, 190, S(c)) for x in range(x0, x1, 14)]; [m.box(x0, y, 40, x1, y + 5, 190, S(c)) for y in range(y0, y1, 14)]; ym = (y0 + y1) / 2; poly(m, [(x0 - 10, y0 - 12, 188), (x1 + 10, y0 - 12, 188), (x1 + 10, ym, 250), (x0 - 10, ym, 250)], S('metal_grey')); poly(m, [(x1 + 10, y1 + 12, 188), (x0 - 10, y1 + 12, 188), (x0 - 10, ym, 250), (x1 + 10, ym, 250)], S('metal_grey')); poly(m, [(x0, y1, 190), (x0, y0, 190), (x0, ym, 246)], S(c)); poly(m, [(x1, y0, 190), (x1, y1, 190), (x1, ym, 246)], S(c))
+        f, at = ('s', y0) if y0 > -1700 else ('n', y1); [slab(m, f, x - 70, x + 70, 6, 138, at, 6, DARK) or [slab(m, f, x - 66, x + 66, 8 + k * 9, 15 + k * 9, at, 8, GREY) for k in range(14)] for x in (x0 + 160, x1 - 160)]
+        if c == 'metal_green': door_panel(m, f, (x0 + x1) / 2, 7, at + (-3 if f == 's' else 3))
     # Concrete frame with scaffolding
     X0, X1, Y0, Y1 = 2180, 2900, -2160, -1640; lay(2060, -2300, 3080, -1500, 'dirt', 7)
     for n in range(4):
@@ -552,6 +562,95 @@ def works():
     m.box(3150, -1330, 14, 3390, -1240, 104, WHITE); m.box(3144, -1336, 104, 3396, -1234, 110, DARK); [m.cbox(x, -1285, 6, 12, 80, 8, DARK) for x in (3170, 3370)]; door_panel(m, 's', 3210, 14, -1330, 40, 80, GREY); window(m, 's', 3320, 50, -1330, 60, 40, 2, GREY); m.cbox(3210, -1346, 6, 50, 30, 5, GREY)    # site office
     sc.mesh(m, o)
 
+# Where the underworld lives. These don't move: the server only restocks them --------------------------------------------
+
+def glow(x, y, z, radius, color, parent): sc.object('Light', (x, y, z), comps=[('Sandbox.PointLight', {'LightColor': color, 'Radius': radius, 'Attenuation': 1, 'Shadows': True})], parent=parent, tags='light')
+def strip(m, x, y, z, w=120, hang=20): m.box(x - w / 2, y - 4, z, x + w / 2, y + 4, z + 4, S('strip_light')); m.box(x - w / 2 - 1, y - 6, z + 4, x + w / 2 + 1, y + 6, z + 6, WHITE); [m.box(x + q * w * .4 - .5, y - .5, z + 6, x + q * w * .4 + .5, y + .5, z + 6 + hang, DARK) for q in (-1, 1)]
+def tub(m, x, y, z, r, h, mat, fill): m.cylinder(x, y, z, r, h, mat, 12, r * 1.12); m.cylinder(x, y, z + h - 1, r, 1.3, fill, 12)
+
+def grow_room(b):
+    """The weed farm. It's under the diner, down the stairs behind the counter."""
+    m, t = b.f, b.t; Z = -150; x0, x1, y0, y1 = 1332, 1968, -878, -400; PAINT = B('wall/concrete_painted_a')
+    m.box(x0 - 12, y0 - 12, Z - 12, x1 + 12, y1 + 12, Z, CONC); around(m, PIT, x0 - 12, y0 - 12, -20, x1 + 12, y1 + 12, -8.1, CONC)
+    for q in ((x0 - 12, y0 - 12, x0, y1 + 12), (x1, y0 - 12, x1 + 12, y1 + 12), (x0, y0 - 12, x1, y0), (x0, y1, x1, y1 + 12)): m.box(q[0], q[1], Z, q[2], q[3], -20, PAINT)
+    for i in range(19): m.box(PIT[2] - 9 * i - 9, y0, Z, PIT[2] - 9 * i, PIT[3], 8 - 7.9 * (i + 1), CONC)
+    beam(t, (PIT[2], PIT[3] - 3, 42), (PIT[0], PIT[3] - 3, -116), 2.5, 2.5, DARK); [t.box(x - 1, PIT[3] - 4, 8 - 7.9 * (PIT[2] - x) / 9 - 6, x + 1, PIT[3] - 2, 42 - 7.9 * (PIT[2] - x) / 9, DARK) for x in range(PIT[0] + 6, PIT[2], 43)]
+    # A wall round the top of the stairs, with a doorway
+    m.box(1719, -826, FLOOR, 1905, -820, CEIL, WHITE); m.box(1719, y0, FLOOR, 1725, -826, CEIL, WHITE); m.box(1905, -827, FLOOR, 1911, -819, 106, WOOD); m.box(1962, -827, FLOOR, 1968, -819, 106, WOOD); m.box(1905, -826, 106, 1968, -820, CEIL, WHITE); m.box(1905, -827, 104, 1968, -819, 110, WOOD); t.box(1906, -820, 116, 1966, -818.6, 131, DARK); t.panel('n', 1907, 1965, 117, 130, -818.2, S('sign_staffonly')); m.box(1959, -872, FLOOR + 1, 1962, -827, 103, WOOD)
+    o = hidden('weed_field', 1640, -790, Z + 1, 'Weed farm', 'under the Copper Kettle, down the stairs behind the counter', b.o); DIRT, LED = S('dirt'), S('grow_light')
+    for r, y in enumerate((-470, -590, -710)):
+        m.box(1400, y - 24, Z + 16, 1880, y + 24, Z + 20, GREY); m.box(1400, y - 25, Z + 20, 1880, y - 23, Z + 25, GREY); m.box(1400, y + 23, Z + 20, 1880, y + 25, Z + 25, GREY); m.box(1398, y - 25, Z + 20, 1400, y + 25, Z + 25, GREY); m.box(1880, y - 25, Z + 20, 1882, y + 25, Z + 25, GREY); m.box(1400, y - 23, Z + 20, 1880, y + 23, Z + 21, S('water'))
+        for x in range(1410, 1881, 155): [m.box(x - 2, y + q - 2, Z, x + 2, y + q + 2, Z + 16, GREY) for q in (-20, 20)]
+        for i in range(8): x = 1430 + i * 60; tub(m, x, y, Z + 21, 9, 12, DARK, DIRT); sc.object('Weed', (x, y, Z + 32), yaw(rnd.randint(0, 359)), [('Serious.Greenery', {'Kind': 'Plant', 'Height': rnd.randint(40, 50), 'Seed': rnd.randint(1, 6), 'Solid': False})], parent=b.o)
+        for q in (-11, 11): t.box(1412, y + q - 3, Z + 98, 1868, y + q + 3, Z + 100, LED); t.box(1410, y + q - 5, Z + 100, 1870, y + q + 5, Z + 104, DARK)
+        for x in (1430, 1640, 1850): t.box(x - .5, y - .5, Z + 104, x + .5, y + .5, -20, DARK); t.box(x - 1, y - 14, Z + 104, x + 1, y + 14, Z + 106, DARK)
+        for i in range(4): inside(o, 'Harvest', f'farm_weed_{r * 4 + i + 1}', 'Weed plants', 'back_hand', 'Pick some', 1404 + i * 120, y - 22, Z + 30, 1516 + i * 120, y + 22, Z + 80, ItemId='weed_leaf', Doing='Picking')
+        for x in (1520, 1760): glow(x, y, Z + 90, 300, '1.9,.42,1.55,1', b.o)
+    # Pipes, ducts, water and feed
+    t.box(x0, y1 - 26, -44, x1, y1 - 4, -22, GREY); [t.box(x, y1 - 27, -45, x + 3, y1 - 3, -21, WHITE) for x in range(1350, 1960, 76)]; [t.box(x - 16, y1 - 27.5, -41, x + 16, y1 - 26, -27, DARK) for x in range(1400, 1960, 130)]; [m.cylinder(x, y0 + 5, Z, 2.4, 130, S('blue'), 8) for x in (1345, 1354)]; beam(t, (1345, y0 + 5, -70), (1345, y1, -70), 3, 3, S('blue')); [beam(t, (1345, y, -70), (1345, y, Z + 22), 2, 2, S('blue')) or beam(t, (1345, y, Z + 23), (1400, y, Z + 23), 2, 2, S('blue')) for y in (-470, -590, -710)]
+    [sc.prop(P('warehouse/oil_drums/oil_drum_a'), x, y, Z, a, b.o, tint='0.25,0.45,0.8,1') for x, y, a in ((1940, -430, 10), (1940, -462, 80), (1940, -494, 200))]; [m.box(1930 + (k % 2) * 2, -640 + (k % 3) * 34, Z + (k // 3) * 9, 1964 + (k % 2) * 2, -612 + (k % 3) * 34, Z + 8.5 + (k // 3) * 9, S('sacking')) for k in range(8)]
+    # The drying line and the packing table
+    table(m, 1470, -806, 176, 44, 32, WHITE, GREY, Z); [beam(t, (1345, y, Z + 100), (1690, y, Z + 100), .8, .8, DARK) for y in (-862, -846)]
+    for i in range(24): x, y = 1360 + (i % 12) * 27, (-862, -846)[i // 12]; t.hexa([(x - 1, y - 1, Z + 76), (x + 1, y - 1, Z + 76), (x + 1, y + 1, Z + 76), (x - 1, y + 1, Z + 76), (x - 6, y - 4, Z + 95), (x + 6, y - 4, Z + 95), (x + 6, y + 4, Z + 95), (x - 6, y + 4, Z + 95)], S('hedge_core')); t.box(x - .4, y - .4, Z + 95, x + .4, y + .4, Z + 100, DARK)
+    [m.cbox(1400 + (i % 6) * 13, -816 + (i // 6) * 11, Z + 32, 10, 8, 4, S('hedge_core')) for i in range(12)]; m.cbox(1500, -806, Z + 32, 18, 14, 5, DARK); m.cbox(1500, -806, Z + 37, 14, 12, 1, GREY); m.cbox(1500, -798.6, Z + 33, 8, 1, 3, S('green_light')); [m.cbox(1532 + i * 9, -810, Z + 32, 6, 14, 3, WHITE) for i in range(3)]; strip(t, 1470, -800, -52, 130, 28); glow(1470, -780, -64, 300, '1.2,1.15,1,1', b.o); sc.prop(P('home/bentwood_chair/bentwood_chair'), 1440, -768, Z, 250, b.o); glow(1800, -850, -50, 230, '1.2,.95,.6,1', b.o)
+    inside(o, 'Lab', 'farm_weed_table', 'Packing table', 'grass', 'Dry and pack weed', 1382, -828, Z, 1558, -784, Z + 42, Bench='lab_weed')
+
+def warehouse(m, x0, x1, y0, y1, skin, parent):
+    """The far shed in the works yard. It looks like the other one, but the side door is open."""
+    d0, d1 = 1432, 1488; h = 104
+    wall(m, x0, y1 - 10, x1, y1, 6, 40, BLOCK, [(d0, d1, 6, 40)]); wall(m, x0 + 2, y1 - 10, x1 - 2, y1 - 2, 40, 190, skin, [(d0, d1, 40, h)])
+    m.box(x0, y0, 6, x1, y0 + 10, 40, BLOCK); m.box(x0, y0 + 10, 6, x0 + 10, y1 - 10, 40, BLOCK); m.box(x1 - 10, y0 + 10, 6, x1, y1 - 10, 40, BLOCK); m.box(x0 + 2, y0 + 2, 40, x1 - 2, y0 + 10, 190, skin); m.box(x0 + 2, y0 + 10, 40, x0 + 10, y1 - 10, 190, skin); m.box(x1 - 10, y0 + 10, 40, x1 - 2, y1 - 10, 190, skin); m.box(x0 + 10, y0 + 10, 184, x1 - 10, y1 - 10, 190, S('metal_white')); m.box(x0 + 10, y0 + 10, 6.61, x1 - 10, y1 - 10, 7.2, CONC)
+    for x in range(x0, x1, 14): m.box(x, y0, 40, x + 5, y0 + 2, 190, skin); m.box(x, y1 - 2, 40 if not d0 - 6 < x < d1 + 2 else h + 5, x + 5, y1, 190, skin)
+    for y in range(y0, y1, 14): m.box(x0, y, 40, x0 + 2, y + 5, 190, skin); m.box(x1 - 2, y, 40, x1, y + 5, 190, skin)
+    for a, b, c, e in ((d0 - 5, d0, 6, h + 5), (d1, d1 + 5, 6, h + 5), (d0, d1, h, h + 5)): m.box(a, y1 - 12, c, b, y1 + 3, e, DARK)
+    m.box(d0 + 1, y1 - 62, 8, d0 + 4, y1 - 12, h - 2, S('metal_green'))
+    o = hidden('coca_field', 1460, -1940, 8, 'Cocaine warehouse', 'in the far shed at the works yard', parent=None); F = 7.2; SACK, BRICK = S('sacking'), S('cloth_white')
+    # Coca leaves in open sacks, on pallets down the back
+    for i, x in enumerate((1222, 1330, 1438, 1546, 1654)):
+        sc.prop(P('warehouse/wooden_pallet/pallet'), x, -2215, F, 90 + rnd.randint(-4, 4)); [tub(m, x + a, -2215 + b, F + 8, 13, 24, SACK, S('hedge_core')) for a in (-17, 17) for b in (-15, 15)]; [m.cbox(x + a, -2215 + b, F + 31, 12, 12, 4, S('hedge_core')) for a in (-17, 17) for b in (-15, 15)]
+        inside(o, 'Harvest', f'farm_coca_{i + 1}', 'Sacks of coca', 'back_hand', 'Take some', x - 34, -2247, F, x + 34, -2183, F + 46, ItemId='coca_leaf', Doing='Filling a bag')
+    # Two long tables where it gets cooked down, cut and pressed
+    for x in (1330, 1590): table(m, x, -2050, 200, 46, 33, S('metal_white'), GREY, F)
+    for k in range(3): x = 1256 + k * 44; tub(m, x, -2050, F + 33, 13, 9, S('metal_grey'), BRICK)
+    for i in range(18): m.cbox(1520 + (i % 6) * 12, -2060 + (i // 6 % 2) * 20, F + 33 + (i // 12) * 5, 10, 16, 4.6, BRICK)
+    m.cbox(1392, -2050, F + 33, 20, 16, 4, DARK); m.cbox(1392, -2050, F + 37, 15, 13, 1, GREY); m.cbox(1392, -2041.6, F + 34, 8, 1, 2.4, S('red_light')); m.cbox(1640, -2050, F + 33, 34, 30, 30, S('metal_green')); m.cylinder(1640, -2050, F + 63, 3, 24, GREY, 10); m.cbox(1640, -2050, F + 85, 30, 4, 4, S('red')); m.cbox(1640, -2034.6, F + 40, 20, 1, 12, DARK)
+    [m.cbox(1420, -2064 + k * 13, F + 33, 7, 10, .8, BRICK) for k in range(3)]; inside(o, 'Lab', 'farm_coca_table', 'Cutting table', 'science', 'Make cocaine', 1230, -2073, F, 1430, -2027, F + 46, Bench='lab_cocaine'); inside(o, 'Lab', 'farm_coca_press', 'Cutting table', 'science', 'Make cocaine', 1490, -2073, F, 1690, -2027, F + 46, Bench='lab_cocaine')
+    [sc.prop(P('warehouse/oil_drums/oil_drum_a'), x, y, F, a, None, tint='0.2,0.4,0.75,1') for x, y, a in ((1190, -1900, 10), (1220, -1894, 80), (1195, -1930, 200), (1188, -2050, 30))]; [sc.prop(C('crate01'), x, y, F, a) for x, y, a in ((1718, -1900, 8), (1716, -1944, 80), (1714, -2110, 4))]; shelf(m, 'w', -2100, -1960, 1750, goods=(2, 0), z=F, rows=4, frame=GREY); sc.prop(P('industrial/gas_cylinder_tall/gas_cylinder_tall'), 1184, -2095, F)
+    for x in (1330, 1590):
+        for y in (-1950, -2060, -2190): strip(m, x, y, 150, 120, 34)
+        for y in (-1960, -2150): sc.object('Light', (x, y, 138), comps=[('Sandbox.PointLight', {'LightColor': '1.15,1.25,1.3,1', 'Radius': 420, 'Attenuation': 1, 'Shadows': True})], tags='light')
+
+def meth_lab():
+    """A workshop that's been boarded up for years, behind the scrapyard."""
+    b = Building('Boarded up workshop', 5480, 5790, -1, 380, B('wall/block_c'), B('wall/concrete_painted_c'), B('floor/tile_a2'), CPLASTER, at=-3300, trim=CONC); m, t = b.f, b.t; b.shell((-85, 66, 98)); b.upper(0, parapet=10, cornice=0, band=False); b.rooftop(2, hut=False); F = FLOOR
+    boards(t, 'n', 5700, -3300, 52); [slab(t, 'n', 5514, 5588, z, z + 9, -3300, 3, B('floor/wooden_flooring_c')) for z in (112, 126)]; t.panel('n', 5650, 5750, 134, 152, -3299, S('sign_notrespassing')); m.box(5518, -3360, F + 1, 5521, -3312, 104, WOOD); [t.cylinder(5470 + k * 5, -3310 - k * 40, 0, 10, 7 + k, S('rubber'), 12) for k in range(3)]
+    o = hidden('chemical_drop', 5620, -3440, F, 'Meth lab', 'in the boarded up workshop behind the scrapyard', b.o); GL = B('glass/glass_a')
+    for i, y in enumerate((-3370, -3420, -3470, -3520, -3570)):
+        sc.prop(P('warehouse/oil_drums/oil_drum_a'), 5756, y, F, i * 47, b.o); inside(o, 'Harvest', f'farm_chem_{i + 1}', 'Chemical drum', 'back_hand', 'Fill a can', 5740, y - 15, F, 5772, y + 15, F + 40, ItemId='chemicals', Doing='Filling a can')
+    # The bench: flasks, tubes, a burner, and trays of it cooling
+    table(m, 5600, -3560, 190, 46, 34, S('metal_white'), GREY); z = F + 34
+    for x, r, mat in ((5525, 7, 'water'), (5548, 9, 'orange'), (5573, 7, 'water')): t.cylinder(x, -3560, z + 6, r, 11, S(mat), 14, r * .75); b.g.cylinder(x, -3560, z + 5.6, r + .8, 16, GL, 14, 3.4); t.cylinder(x, -3560, z, 5, 5, DARK, 10)
+    [beam(t, (a, -3560, z + 21), (c, -3560, z + 21), 1.4, 1.4, S('orange')) for a, c in ((5525, 5548), (5548, 5573))]; m.cbox(5605, -3560, z, 14, 14, 20, S('metal_green')); m.cylinder(5605, -3560, z + 20, 4, 22, GREY, 10); beam(t, (5605, -3560, z + 40), (5640, -3560, z + 26), 2, 2, S('red')); [m.cbox(5650 + (i % 2) * 24, -3570 + (i // 2) * 20, z, 21, 17, 2, GREY) or m.cbox(5650 + (i % 2) * 24, -3570 + (i // 2) * 20, z + 2, 18, 14, 1.4, S('cloth_blue')) for i in range(4)]
+    inside(o, 'Lab', 'farm_meth_table', 'Cooking bench', 'science', 'Cook meth', 5505, -3583, F, 5695, -3537, F + 48, Bench='lab_meth')
+    [sc.prop(P('industrial/gas_cylinder_tall/' + n), x, -3654, F, a, b.o) for n, x, a in (('gas_cylinder_tall', 5520, 0), ('gas_cylinder_tall_02', 5542, 60), ('gas_cylinder_tall', 5564, 90))]; shelf(m, 'e', -3500, -3400, 5492, goods=(1, 3), rows=4, frame=DARK); [tub(m, x, y, F, 9, 14, S('metal_white'), S(c)) for x, y, c in ((5650, -3640, 'water'), (5676, -3636, 'orange'), (5700, -3644, 'water'))]; sc.prop(P('street/binbags/binbag_pile_a1'), 5735, -3632, F, 20, b.o)
+    # A home made extractor, and sheets hung over the window
+    t.cbox(5600, -3560, 118, 120, 44, 10, GREY); t.box(5590, -3570, 128, 5610, -3550, 158, GREY); t.box(5650, -3316, 40, 5750, -3313, 130, S('cloth_white')); strip(t, 5620, -3430, 132, 110, 22); glow(5620, -3430, 122, 380, '1.5,1.25,.55,1', b.o); glow(5600, -3560, 108, 240, '.8,1.5,.9,1', b.o); b.done()
+
+def lock_up(m, c):
+    """The black market: the last lock-up on the north alley, with its door rolled up."""
+    BR = S('brick_brown'); IN = B('wall/block_a2'); y0, y1 = 1540, 1760
+    for a, b in ((c - 64, c - 52), (c + 52, c + 64)): m.box(a, y0, 6, b, y1, 104, {'all': BR, 'east' if a < c else 'west': IN})
+    m.box(c - 52, y1 - 12, 6, c + 52, y1, 104, {'all': BR, 'south': IN}); m.box(c - 64, y0, 104, c + 64, y1, 112, {'all': BR, 'up': ROOF, 'down': CONC}); m.box(c - 52, y0, 88, c + 52, y0 + 10, 104, BR); m.box(c - 52, y0 + 10, 6, c + 52, y1 - 12, 7, CONC); m.box(c - 52, y0, 5.9, c + 52, y0 + 10, 6.4, CONC); slab(m, 's', c - 64, c + 64, 100, 106, y0, 4, STONE)
+    [m.box(c - 50, y0 - 1 + k * .4, 82 + k * 3, c + 50, y0 + 3, 84.4 + k * 3, S('red')) for k in range(3)]; m.box(c - 50, y0 + 10, 86, c + 50, y0 + 24, 102, S('red'))
+    o = hidden('black_market', c, 1592, 8, 'Black market', 'in a lock-up off the north alley'); table(m, c, 1662, 92, 30, 34, WOOD, DARK, 7); m.cbox(c - 26, 1662, 41, 34, 14, 7, S('metal_green')); m.cbox(c + 8, 1660, 41, 12, 9, 3, DARK); m.cbox(c + 30, 1664, 41, 16, 12, 5, S('gold'))
+    picture(m, 's', c, 46, y1 - 12, 92, 46, S('wall_guns')); [sc.prop(C('crate01'), c + x, y, 7, a) for x, y, a in ((-34, 1730, 4), (36, 1728, 80))]; sc.object('Clerk', (0, 1700 - 1592, -1), yaw(270), [('Serious.Clerk', {'Seed': 88, 'Outfit': [f'models/clothing/{q}.clothing' for q in ('vest/tactical_armour/tactical_armour', 'trousers/tactical_trousers/tactical_trousers', 'glasses/sunglasses/sunglasses_black')]})], parent=o)
+    inside(o, 'BlackMarket', 'market_table', 'Black market', 'storefront', 'Marked bills only', c - 47, 1646, 7, c + 47, 1678, 50); m.box(c - 16, 1625, 99, c + 16, 1629, 103, S('red_light')); sc.object('Light', (c, 1630, 92), comps=[('Sandbox.PointLight', {'LightColor': '1.7,.75,.5,1', 'Radius': 230, 'Attenuation': 1, 'Shadows': True})], tags='light')
+
+def dealers():
+    """Three people who buy. Each stands somewhere you'd have no reason to go."""
+    for i, (x, y, a, area) in enumerate(((-2430, 1130, 270, 'behind City Hall'), (-900, -1950, 90, 'in the park'), (700, -1700, 0, 'between the containers in the works yard'))):
+        o = hidden('buyer', x, y, 7, 'Drug dealer', area); sc.object('Clerk', (0, 0, 0), yaw(a), [('Serious.Clerk', {'Seed': 90 + i, 'Outfit': [f'models/clothing/{q}.clothing' for q in ('jacket/hoodie_and_jacket/hoodie_and_jacket', 'hat/snapback/snapback_black')]})], parent=o); inside(o, 'Buyer', f'dealer_{i + 1}', 'Somebody waiting', 'visibility', 'Talk to him', x - 13, y - 13, 7, x + 13, y + 13, 79)
+
 def boards(m, face, c, at, z):
     """A window that's been boarded up."""
     window(m, face, c, z, at, 66, 60, 2, CONC); [slab(m, face, c - 42, c + 42, z + 3 + i * 14, z + 14 + i * 14, at, 4 + i % 2, B('floor/wooden_flooring_c')) for i in range(4)]
@@ -562,7 +661,7 @@ def outskirts():
     [t.box(x, -2990, 40, x + 6, -2985, 166, S('metal_grey')) for x in list(range(4624, 4856, 14)) + list(range(5146, 5376, 14))]; [boards(t, 'n', x, -2985, 70) for x in (4740, 5260)]; t.panel('n', 4690, 4790, 140, 165, -2984, S('sign_notrespassing'))
     counter(m, 5200, -3440, 5320, -3480, GREY, DARK); station('ChopShop', 'chop_shop', 'Scrapper', 'car_crash', "He doesn't ask questions", 5200, -3440, 8, 5320, -3480, 54, b.o); clerk(5260, -3512, 'n', 81, ['hat/snapback/snapback_black', 'jacket/sleeveless_leather_jacket/sleeveless_leather_jacket'], b.o)
     car(4750, -3440, 80, 'metal_grey', 8, b.o, True); car(4760, -3260, 95, 'red', 8, b.o, True); [m.cylinder(4680 + (i % 3) * 34, -3080, 8 + (i // 3) * 9, 15, 8.4, S('rubber'), 14) for i in range(12)]; shelf(m, 'n', 4900, 5100, -3598, goods=(2,), rows=4, frame=DARK); [sc.prop(P('warehouse/oil_drums/oil_drum_a'), 5340, y, 8, 0, b.o) for y in (-3060, -3090, -3120)]; sc.prop(P('industrial/gas_cylinder_tall/gas_cylinder_tall'), 5120, -3575, 8, 0, b.o); picture(m, 'w', -3300, 50, 5368, 180, 90, S('wall_tools')); sc.prop(P('street/trash_pile_b/trash_pile_b_3'), 5050, -3550, 8, 40, b.o)
-    b.lights(2, 2, 380, '1.3,1.05,.7,1'); b.done(); y = Mesh('Scrap'); ramp('n', 4870, 5130, -2986, y, 30); [car(x, yy, a, c, z, None, True) for x, yy, a, c, z in ((4420, -3100, 12, 'blue', 0), (4425, -3105, 20, 'orange', 48), (4400, -3240, 5, 'metal_white', 0), (4410, -3390, -8, 'metal_dark', 0), (4405, -3385, 2, 'red', 48), (4412, -3390, 10, 'metal_grey', 96), (5580, -3150, 90, 'metal_green', 0), (5590, -3380, 84, 'blue', 0))]
+    b.lights(2, 2, 380, '1.3,1.05,.7,1'); b.done(); y = Mesh('Scrap'); ramp('n', 4870, 5130, -2986, y, 30); [car(x, yy, a, c, z, None, True) for x, yy, a, c, z in ((4420, -3100, 12, 'blue', 0), (4425, -3105, 20, 'orange', 48), (4400, -3240, 5, 'metal_white', 0), (4410, -3390, -8, 'metal_dark', 0), (4405, -3385, 2, 'red', 48), (4412, -3390, 10, 'metal_grey', 96), (5580, -3150, 90, 'metal_green', 0), (5700, -2980, 84, 'blue', 0))]
     [sc.prop(P('warehouse/shipping_container/shipping_container_0' + str(k)), x, yy, 0, a) for k, x, yy, a in ((2, 5700, -2700, 90), (5, 4500, -3560, 0), (3, 5560, -2560, 10))]; [sc.prop(P('street/chain_link_fence_panel_03/chain_link_fence_panel_03'), 4300 + i * 256, -3700, -3, 90) for i in range(6)]
     c = Building('Back Room', -5210, -4790, 1, 380, B('wall/block_a2'), B('wall/concrete_painted_c'), B('floor/wooden_flooring_c_dirty'), CPLASTER, at=3110, trim=CONC); m, t = c.f, c.t; c.shell((0, 80, 98)); c.upper(0, parapet=12, cornice=0, band=False); c.rooftop(1, hut=False)
     [boards(t, 's', x, 3110, 50) for x in (-5130, -4870)]; t.box(-5046, 3080, 112, -4954, 3110, 116, DARK); t.box(-5007, 3104, 122, -4993, 3110, 130, S('red_light')); aircon('s', -4870, 118, 3110, c.o); [t.cylinder(-4796, 3106, z, 3.5, 40, GREY, 8) for z in range(-1, 159, 40)]
@@ -632,5 +731,5 @@ if __name__ == '__main__':
     terrain.SPOTS += [(x, y) for x, y, _ in OUT]
     ground(); markings(); hospital(); city_hall(); bank(); police(); store(); hardware(); courier(); dealer(); mechanic(); gun_shop(); diner(); parking_garage(); fillers()
     for i, h in enumerate(HOMES): home(i, *h)
-    streets(); alleys(); park(); works(); outskirts(); work(); markers(); world(); sc.mesh(OVER); sc.save(SCENE, 'Harlow')
+    streets(); alleys(); park(); works(); outskirts(); meth_lab(); dealers(); work(); markers(); world(); sc.mesh(OVER); sc.save(SCENE, 'Harlow')
     n = lambda o: 1 + sum(map(n, o['Children'])); print(sum(map(n, sc.root)), 'objects,', len(sc.meshes), 'meshes,', sum(len(m.f) for m, *_ in sc.meshes), 'faces,', len(sc.props), 'props,', os.path.getsize(SCENE) // 1024, 'KB +', os.path.getsize(SCENE + '_d') // 1024, 'KB')

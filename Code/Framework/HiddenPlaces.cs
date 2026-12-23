@@ -1,9 +1,9 @@
 namespace Serious;
 
 /// <summary>
-/// Something that isn't on any map and doesn't stay put: a field, a lab, a dealer. The server puts it somewhere, moves it
-/// every so often, and only tells players' machines about where it is now. Register these with
-/// <see cref="HiddenPlaces.Add"/>.
+/// Something that isn't on any sign: a grow room, a lab, a dealer. Register these with <see cref="HiddenPlaces.Add"/>.
+/// A map can give one a permanent home by having a Hidden Place object with its stations inside. Otherwise the server
+/// puts it together on a Hidden Spot. It stays there, unless serious.moving_places is on.
 /// </summary>
 public sealed class HiddenPlaceInfo
 {
@@ -19,20 +19,23 @@ public sealed class HiddenPlaceInfo
 	/// <summary>True for alleys and yards in town, false for out of the way.</summary>
 	public bool Urban { get; set; }
 
-	/// <summary>How long it stays, compared to serious.move_minutes. 0.5 moves twice as often.</summary>
+	/// <summary>How long until it restocks or moves, compared to serious.move_minutes. 0.5 is twice as often.</summary>
 	public float Stay { get; set; } = 1;
 
-	/// <summary>How much there is to take or sell here before it's used up. It comes back when it moves.</summary>
+	/// <summary>How much there is to take or sell here before it's used up. It comes back when it restocks.</summary>
 	public int Supply { get; set; } = 40;
 
-	/// <summary>The most one person gets out of it before it moves.</summary>
+	/// <summary>The most one person gets out of it before it restocks.</summary>
 	public int PerPerson { get; set; } = 15;
 
 	/// <summary>What an officer earns for shutting it down. 0 if the police have no business there.</summary>
 	public int BustReward { get; set; } = 750;
 
+	/// <summary>Runs each time it restocks, to fill in Notes: what's for sale today, or what somebody pays.</summary>
+	public Action<HiddenPlace> Stock { get; set; }
+
 	/// <summary>
-	/// Puts it together. The object is already on the ground: add children with HiddenPlaces.Prop and HiddenPlaces.Place.
+	/// Puts it together, on a map that has no permanent one. The object is already on the ground: add children with HiddenPlaces.Prop and HiddenPlaces.Place.
 	/// </summary>
 	public Action<HiddenPlace> Build { get; set; }
 }
@@ -54,16 +57,32 @@ public sealed class HiddenSpot : Component
 	}
 }
 
-/// <summary>A hidden place that's out there now. Everything but the ids is only known to the server.</summary>
+/// <summary>
+/// A hidden place that's out there now. Put one in your map for a permanent one: give it the PlaceId, stand it where
+/// somebody can stand, and put its stations inside it.
+/// </summary>
+[Title( "Hidden Place" ), Category( "Serious" ), Icon( "local_florist" )]
 public sealed class HiddenPlace : Component
 {
 	[Property] public string PlaceId { get; set; } = "";
+
+	/// <summary>What this one is called, if it isn't just the usual name.</summary>
+	[Property] public string Title { get; set; } = "";
 
 	/// <summary>Different every time it moves, so station ids never repeat.</summary>
 	[Property] public string Key { get; set; } = "";
 
 	public HiddenPlaceInfo Info => HiddenPlaces.Get( PlaceId );
-	public string Area { get; set; } = "";
+	public string Name => string.IsNullOrWhiteSpace( Title ) ? Info?.Name ?? PlaceId : Title;
+
+	/// <summary>How a tip describes where it is, like "under the diner".</summary>
+	[Property] public string Area { get; set; } = "";
+
+	/// <summary>Server only: it's part of the map, so it never moves.</summary>
+	public bool Permanent { get; set; }
+
+	/// <summary>Server only: nobody can use it until this runs out, because the police were here.</summary>
+	public TimeUntil Opens { get; set; } = 0;
 	public int Used { get; set; }
 
 	/// <summary>Whatever this kind of place needs to remember, like what's in stock.</summary>
@@ -85,6 +104,15 @@ public sealed class HiddenPlace : Component
 		Used += amount;
 		_perPerson[who.CharacterId] = (_perPerson.TryGetValue( who.CharacterId, out var had ) ? had : 0) + amount;
 	}
+
+	/// <summary>Server: fills it up again.</summary>
+	public void Restock()
+	{
+		Used = 0;
+		_perPerson.Clear();
+		Notes.Clear();
+		Info?.Stock?.Invoke( this );
+	}
 }
 
 /// <summary>A station in a hidden place. Police who find one can shut the whole place down.</summary>
@@ -100,6 +128,12 @@ public abstract class HiddenStation : Station
 		var place = Place;
 		if ( !place.IsValid() || place.Info is not { } info ) return;
 
+		if ( !place.Opens )
+		{
+			who.Notify( $"There's police tape over it. Give it {MathF.Ceiling( (float)place.Opens / 60 ):n0} minutes.", "block" );
+			return;
+		}
+
 		if ( !who.Can( Perm.Search ) )
 		{
 			Open( who, place );
@@ -110,17 +144,17 @@ public abstract class HiddenStation : Station
 
 		who.Progress( "Shutting it down", 10, () =>
 		{
-			if ( !place.IsValid() || !who.Can( Perm.Search ) ) return;
+			if ( !place.IsValid() || !place.Opens || !who.Can( Perm.Search ) ) return;
 
 			who.AddBank( info.BustReward );
 			who.Notify( $"Shut down. ${info.BustReward:n0} for good police work.", "gavel" );
-			GameManager.Current.Dispatch( $"{info.Name} shut down {place.Area}", place.WorldPosition );
-			HiddenPlaces.Move( place );
+			GameManager.Current.Dispatch( $"{place.Name} shut down {place.Area}", place.WorldPosition );
+			HiddenPlaces.Shut( place );
 		}, near: this );
 	}
 }
 
-/// <summary>Keeps every hidden place moving. All of it runs on the server.</summary>
+/// <summary>Keeps every hidden place stocked. All of it runs on the server.</summary>
 public static class HiddenPlaces
 {
 	public readonly record struct Spot( Vector3 Position, bool Urban, string Area );
@@ -165,13 +199,27 @@ public static class HiddenPlaces
 
 	public static void Clear() => All_.Clear();
 
-	/// <summary>Server: puts everything in its first spot.</summary>
+	/// <summary>
+	/// Server: finds the permanent ones, and puts the rest somewhere. A map with permanent ones is left as it was made:
+	/// nothing else turns up in it unless serious.moving_places is on.
+	/// </summary>
 	public static void Start()
 	{
 		Slots.Clear();
 		_spots = null;
 
-		foreach ( var info in All )
+		foreach ( var place in Game.ActiveScene.GetAll<HiddenPlace>().Where( x => x.Info is not null ).ToList() )
+		{
+			place.Permanent = true;
+			place.Key = "map";
+			place.Restock();
+			Slots.Add( new Slot { Info = place.Info, Place = place, Moves = NextTime( place.Info ) } );
+		}
+
+		var permanent = Slots.Select( x => x.Info.Id ).ToHashSet();
+		if ( permanent.Count > 0 && !Config.MovingPlaces ) return;
+
+		foreach ( var info in All.Where( x => !permanent.Contains( x.Id ) ) )
 		{
 			for ( var i = 0; i < info.Count; i++ )
 			{
@@ -192,6 +240,14 @@ public static class HiddenPlaces
 		{
 			if ( !slot.Moves ) continue;
 
+			if ( slot.Place.IsValid() && (slot.Place.Permanent || !Config.MovingPlaces) )
+			{
+				slot.Moves = NextTime( slot.Info );
+				slot.Place.Restock();
+				Tell( $"Word is there's more at {slot.Info.Rumour}, {slot.Place.Area}." );
+				continue;
+			}
+
 			// Don't pull it out from under someone who just found it, but don't wait forever either
 			if ( !slot.Waited && slot.Place.IsValid() && Character.All.Any( x => x.HasCharacter && x.IsNear( slot.Place, 500 ) ) )
 			{
@@ -204,17 +260,52 @@ public static class HiddenPlaces
 		}
 	}
 
-	/// <summary>Server: moves one right now.</summary>
+	/// <summary>Server: the police were here. It moves on, or stays shut for a while if it can't.</summary>
+	public static void Shut( HiddenPlace place )
+	{
+		if ( !place.Permanent && Config.MovingPlaces )
+		{
+			Move( place );
+			return;
+		}
+
+		place.Opens = Config.ShutMinutes * 60;
+	}
+
+	/// <summary>Server: moves one right now, or restocks and reopens it if it's part of the map.</summary>
 	public static void Move( HiddenPlace place )
 	{
 		if ( Slots.FirstOrDefault( x => x.Place == place ) is { } slot )
-			Relocate( slot );
+			Renew( slot );
+	}
+
+	static void Renew( Slot slot )
+	{
+		if ( slot.Place.IsValid() && slot.Place.Permanent )
+		{
+			slot.Place.Opens = 0;
+			slot.Place.Restock();
+			slot.Moves = NextTime( slot.Info );
+			return;
+		}
+
+		Relocate( slot );
+	}
+
+	/// <summary>Never the same minute twice, so nobody can set a watch by it.</summary>
+	static float NextTime( HiddenPlaceInfo info ) => MathF.Max( 2, Config.MoveMinutes ) * 60 * info.Stay * Random.Shared.Float( 0.75f, 1.3f );
+
+	/// <summary>Word gets round, to people who paid to hear it.</summary>
+	static void Tell( string text )
+	{
+		foreach ( var who in Character.All.Where( x => x.Data is not null && x.HasItem( "burner_phone" ) ) )
+			who.ReceiveText( "Unknown", text );
 	}
 
 	public static void MoveAll()
 	{
 		foreach ( var slot in Slots.ToList() )
-			Relocate( slot );
+			Renew( slot );
 	}
 
 	static void Relocate( Slot slot )
@@ -227,8 +318,7 @@ public static class HiddenPlaces
 		slot.Place = null;
 		slot.Waited = false;
 
-		// Never the same minute twice, so nobody can set a watch by it
-		slot.Moves = MathF.Max( 2, Config.MoveMinutes ) * 60 * slot.Info.Stay * Random.Shared.Float( 0.75f, 1.3f );
+		slot.Moves = NextTime( slot.Info );
 
 		var taken = Active.Select( x => x.WorldPosition ).ToList();
 		var free = Spots().Where( x => taken.All( y => Vector3.DistanceBetween( x.Position, y ) > 500 ) )
@@ -251,6 +341,7 @@ public static class HiddenPlaces
 		place.Key = Guid.NewGuid().ToString( "N" )[..8];
 		place.Area = spot.Area;
 		slot.Place = place;
+		place.Restock();
 
 		try
 		{
@@ -263,10 +354,8 @@ public static class HiddenPlaces
 
 		go.NetworkSpawn( new NetworkSpawnOptions { OrphanedMode = NetworkOrphaned.Host, OwnerTransfer = OwnerTransfer.Fixed } );
 
-		// Word gets round, to people who paid to hear it
-		if ( first ) return;
-		foreach ( var who in Character.All.Where( x => x.Data is not null && x.HasItem( "burner_phone" ) ) )
-			who.ReceiveText( "Unknown", $"Word is {slot.Info.Rumour} has moved. Try {spot.Area}." );
+		if ( !first )
+			Tell( $"Word is {slot.Info.Rumour} has moved. Try {spot.Area}." );
 	}
 
 	// Where things can go -----------------------------------------------------------------------------------------

@@ -100,9 +100,32 @@ VehicleModels.Add( new VehicleModel
 	Price = 6000,
 	Color = new Color( 0.9f, 0.7f, 0.1f ),
 	TopSpeed = 85,             // mph
-	Acceleration = 15
+	Acceleration = 15,
+	Body = "sedan",            // a body from Assets/vehicles
+	Wheels = "wheel_five"
 } );
 ```
+
+The bodies are `compact`, `sedan`, `sport`, `van`, `police_car`, `cab`, `ambulance` and `garbage_truck`. To use a model of
+your own, set `ModelPath` to a `.vmdl` with its middle on the ground and its nose along X, `WheelPath` if you have wheels
+for it, and `Size` to its length, width and height. `SeatAt` moves the driver.
+
+New bodies can also be made without a modelling program: describe one in `tools/cars/models.py` and run
+`tools/cars/cars.py`.
+
+## Clothes, hair and faces
+
+```csharp
+Wardrobe.Add( new WardrobeItem
+{
+	Id = "models/my_clothes/work_vest.clothing",
+	Slot = "jacket",           // face, hair, beard, top, bottoms, jacket, shoes, hat, glasses, neck, wrist or gloves
+	Name = "Work vest"
+} );
+```
+
+It shows up in the character creator and at every `WardrobeStation`. `Wardrobe.AddSlot` adds a row of its own. The list is
+in `Content/DefaultWardrobe.cs`.
 
 ## Something to make
 
@@ -220,7 +243,7 @@ Statuses.Add( new StatusInfo
 
 Change it with `who.AddStatus( "stress", 10 )`. Hunger and thirst are in `Content/DefaultNeeds.cs`.
 
-## Something hidden that moves
+## Something hidden
 
 ```csharp
 HiddenPlaces.Add( new HiddenPlaceInfo
@@ -228,8 +251,9 @@ HiddenPlaces.Add( new HiddenPlaceInfo
 	Id = "still",
 	Name = "Moonshine still",
 	Rumour = "somebody making moonshine",
-	Supply = 30,               // runs out, and comes back when it moves
+	Supply = 30,               // runs out, and comes back when it restocks
 	PerPerson = 10,            // the most one person gets before then
+	Stock = place => { },      // runs at each restock, to fill in place.Notes
 	Build = place =>
 	{
 		HiddenPlaces.Prop( place, "models/sbox/warehouse/oil_drums/oil_drum_a.vmdl", Vector3.Zero );
@@ -239,10 +263,15 @@ HiddenPlaces.Add( new HiddenPlaceInfo
 ```
 
 Inherit the station from `HiddenStation`, and police can shut it down without any more work. The man in the coat sells
-tips about it, and burner phones hear when it moves. `Content/Underworld.cs` has fields, a lab and buyers to copy.
+tips about it, and burner phones hear when it restocks. `Content/Underworld.cs` has fields, a lab and buyers to copy.
 
-It goes wherever there's a `Hidden Spot` in the map. With fewer than five of those, the starter city uses its own list,
-and any other map gets searched for open ground.
+To give it a permanent home, put a `Hidden Place` component in the map with the same `PlaceId`, stand it where somebody can
+stand, and put its stations inside it. That's how Harlow's grow room, warehouse and meth lab are made. `LabStation` has a
+`Bench` for what gets made there: `lab_weed`, `lab_cocaine`, `lab_meth`, or `lab` for everything.
+
+`Build` is for places without one. On a map with no permanent places, or with `serious.moving_places` on, they're put
+together wherever there's a `Hidden Spot`. With fewer than five of those, the starter city uses its own list, and any other
+map gets searched for open ground.
 
 To sell something on the black market, add it in `Register`: `BlackMarket.Goods["my_item"] = 5000`. Give your class an
 `Order` above 1.
@@ -297,7 +326,10 @@ furniture is props, and the parts the game uses are components you can move, cop
 | `Home For Sale` | A front door that can be bought. Give it an unused `PropertyId`, and put a `StashStation` with the same one inside |
 | Any `Station` | A counter, cash machine, locker or mailbox |
 | `CraftingStation`, `GatherStation` | A bench to make things at, and somewhere to get raw materials |
-| `Hidden Spot` | Somewhere fields, labs, dealers and the black market can turn up |
+| `Hidden Place` | A permanent grow room, lab, dealer or black market, with its stations inside it |
+| `Hidden Spot` | Somewhere hidden places can turn up when `serious.moving_places` is on |
+| `WardrobeStation` | Somewhere to change hair and clothes |
+| `Scenery Car` | A car that's only for looks, in one piece or wrecked |
 | `SiteTaskStation`, `TrashBinStation`, `TrashDumpStation`, `VaultStation` | For construction, trash collection and the bank job |
 | `Clerk` | Somebody standing behind a counter. Only for looks |
 | `Greenery` | A tree or a pot plant, any height |

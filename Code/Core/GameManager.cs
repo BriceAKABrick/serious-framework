@@ -67,6 +67,7 @@ public sealed class GameManager : Component, Component.INetworkListener
 		ui.AddComponent<Menus>();
 		ui.AddComponent<PhoneMenu>();
 		ui.AddComponent<PoliceComputer>();
+		ui.AddComponent<WardrobeScreen>();
 		ui.AddComponent<CharacterSelect>();
 
 		// Last, so it draws on top and messages can be read over an open menu

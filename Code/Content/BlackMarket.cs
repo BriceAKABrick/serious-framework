@@ -1,7 +1,7 @@
 namespace Serious;
 
 /// <summary>
-/// The black market. It moves, it only takes marked bills, and it has a different handful of things each time. What it
+/// The black market. It's hidden, it only takes marked bills, and it has a different handful of things each time it restocks. What it
 /// sells is worth it: this is where a bank job starts.
 /// </summary>
 public sealed class BlackMarket : SeriousContent
@@ -25,11 +25,13 @@ public sealed class BlackMarket : SeriousContent
 			Supply = 14,
 			PerPerson = 5,
 			BustReward = 2500,
-			Build = place =>
+			Stock = place =>
 			{
 				foreach ( var id in Goods.Keys.OrderBy( x => Random.Shared.Next() ).Take( 7 ) )
 					place.Notes[id] = Random.Shared.Next( 1, 4 );
-
+			},
+			Build = place =>
+			{
 				HiddenPlaces.Prop( place, "models/sbox/warehouse/shipping_container/shipping_container_05.vmdl", new Vector3( 0, 110, 0 ) );
 				HiddenPlaces.Prop( place, "models/sbox/home/cafeteria_table/cafeteria_table.vmdl", Vector3.Zero, 90 );
 				HiddenPlaces.Prop( place, "models/citizen_props/crate01.vmdl", new Vector3( -100, 20, 0 ), 15 );

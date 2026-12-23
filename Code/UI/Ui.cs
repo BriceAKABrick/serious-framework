@@ -16,7 +16,8 @@ public enum UiScreen
 	Stash,
 	Person,
 	Door,
-	Menu
+	Menu,
+	Wardrobe
 }
 
 /// <summary>

@@ -38,6 +38,9 @@ public sealed partial class Character
 		public int Money { get; set; }
 		public bool Dead { get; set; }
 		public string DeathReason { get; set; }
+
+		/// <summary>False for a character from before there was a character creator.</summary>
+		public bool HasLook { get; set; }
 	}
 
 	/// <summary>The owner's copy of their own data. Empty for everyone else.</summary>
@@ -76,6 +79,7 @@ public sealed partial class Character
 		CharacterId = Data.Id;
 		JobId = "civilian";
 		Health = 100;
+		LookText = Appearance.Random( PublicId ).ToText();
 	}
 
 	void SendRoster()
@@ -90,7 +94,8 @@ public sealed partial class Character
 			Job = Jobs.Get( x.Job )?.Name ?? "Civilian",
 			Money = x.Cash + x.Bank,
 			Dead = x.Dead,
-			DeathReason = x.DeathReason
+			DeathReason = x.DeathReason,
+			HasLook = !string.IsNullOrEmpty( x.Look )
 		} ).ToList();
 
 		ReceiveRoster( Json.Serialize( rows ), Config.CharacterSlots );
@@ -113,7 +118,7 @@ public sealed partial class Character
 	}
 
 	[Rpc.Host( NetFlags.OwnerOnly | NetFlags.Reliable )]
-	public void RequestCreate( string first, string last, int age, string background )
+	public void RequestCreate( string first, string last, int age, string background, string lookText )
 	{
 		if ( _account is null || Data is not null ) return;
 
@@ -139,12 +144,18 @@ public sealed partial class Character
 			return;
 		}
 
+		age = Math.Clamp( age, 18, 90 );
+		var look = Appearance.Read( lookText );
+		if ( look is not null )
+			look.Age = Appearance.AgeFrom( age );
+
 		var data = new CharacterData
 		{
 			Id = Guid.NewGuid().ToString( "N" ),
 			FirstName = first,
 			LastName = last,
-			Age = Math.Clamp( age, 18, 90 ),
+			Age = age,
+			Look = look?.ToText() ?? "",
 			Background = Trim( background, 600 ),
 			Cash = Config.StartingCash,
 			Bank = Config.StartingBank,
@@ -195,6 +206,7 @@ public sealed partial class Character
 		if ( data is null ) return;
 
 		Data = data;
+		LookText = LookFor( data ).ToText();
 		CharacterId = data.Id;
 		JobId = Jobs.Get( data.Job ) is not null ? data.Job : "civilian";
 		Rank = Job?.ClampRank( data.Ranks.TryGetValue( JobId, out var rank ) ? rank : 0 ) ?? 0;

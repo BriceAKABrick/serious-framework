@@ -1,0 +1,38 @@
+// Made by tools/cars/cars.py
+
+Layer0
+{
+	shader "shaders/standard.shader"
+
+	F_SPECULAR 1
+	F_METALNESS_TEXTURE 1
+
+
+	g_flAmbientOcclusionDirectDiffuse "0.000"
+	g_flAmbientOcclusionDirectSpecular "0.000"
+	TextureAmbientOcclusion "materials/default/default_ao.tga"
+
+	g_flModelTintAmount "1.000"
+	g_vColorTint "[1.000000 1.000000 1.000000 0.000000]"
+	TextureColor "materials/serious/car.png"
+
+	g_flFadeExponent "1.000"
+	g_bFogEnabled "1"
+	TextureMetalness "materials/serious/car_metal.png"
+
+	TextureNormal "[0.501961 0.501961 1.000000 0.000000]"
+
+	g_flRoughnessScaleFactor "1.000"
+	TextureRoughness "materials/serious/car_rough.png"
+
+	g_vTexCoordOffset "[0.000 0.000]"
+	g_vTexCoordScale "[1.000 1.000]"
+	g_vTexCoordScrollSpeed "[0.000 0.000]"
+
+	SystemAttributes
+	{
+		PhysicsSurfaceProperties "metal"
+		WorldMappingWidth "64"
+		WorldMappingHeight "64"
+	}
+}

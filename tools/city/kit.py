@@ -9,7 +9,7 @@ C = lambda n: f'models/citizen_props/{n}.vmdl'
 for n in 'asphalt grass dirt limestone'.split(): WORLD[S(n)] = 256
 for n in 'paving stucco_cream stucco_grey stucco_teal stucco_ochre stucco_white'.split(): WORLD[S(n)] = 192
 for n in ('ceiling/ceiling_tiles_a', 'roof/roof_bitumen_panels'): WORLD[B(n)] = 64
-for n in 'metal_dark metal_grey metal_green metal_white wood_dark counter_top lamp strip_light hedge_core cloth_blue cloth_white rubber screen gold red blue orange leather carpet rug_red water'.split(): WORLD[S(n)] = 64
+for n in 'metal_dark metal_grey metal_green metal_white wood_dark counter_top lamp strip_light hedge_core cloth_blue cloth_white rubber screen gold red blue orange leather carpet rug_red water grow_light sacking'.split(): WORLD[S(n)] = 64
 for n in 'red green blue'.split(): WORLD[S('awning_' + n)] = 96
 
 GLASS, DARK, GREY, WHITE, WOOD, TOP, STONE = B('glass/glass_a'), S('metal_dark'), S('metal_grey'), S('metal_white'), S('wood_dark'), S('counter_top'), S('limestone')
@@ -39,9 +39,26 @@ def wall(m, x0, y0, x1, y1, z0, z1, mats, holes=()):
         put(at, a, z0, z1); put(a, b, z0, c); put(a, b, d, z1); at = b
     put(at, hi, z0, z1)
 
+def around(m, hole, x0, y0, z0, x1, y1, z1, mats):
+    """A flat box with a hole (x0, y0, x1, y1) through it, for stairs."""
+    y0, y1 = sorted((y0, y1))
+    if not hole: return m.box(x0, y0, z0, x1, y1, z1, mats)
+    a, b, c, d = hole
+    for q in ((x0, y0, a, y1), (c, y0, x1, y1), (a, y0, c, b), (a, d, c, y1)): m.box(q[0], q[1], z0, q[2], q[3], z1, mats)
+
+def hidden(id, x, y, z, title, area, parent=None):
+    """A permanent hidden place. x, y, z is somewhere to stand. Its stations go inside the object this gives back."""
+    o = sc.object(title, (0, 0, 0), parent=parent); h = 0 if parent and parent['__guid'] in sc.lifted else terrain.height(x, y); sc.lifted.add(o['__guid'])
+    o['Position'] = vec(x, y, z + h); o['Components'] = [{'__type': 'Serious.HiddenPlace', '__guid': o['__guid'][:-1] + ('0' if o['__guid'][-1] != '0' else '1'), '__enabled': True, 'Flags': 0, 'PlaceId': id, 'Title': title, 'Area': area}]
+    o['origin'] = (x, y, z); return o
+
+def inside(place, kind, id, title, icon, hint, x0, y0, z0, x1, y1, z1, **more):
+    """A station in a hidden place."""
+    a, b, c = place['origin']; station(kind, id, title, icon, hint, x0 - a, y0 - b, z0 - c, x1 - a, y1 - b, z1 - c, place, **more)
+
 class Building:
     """An enterable building. side is 1 on the north of the street (its front faces south) and -1 on the south of it."""
-    def __init__(self, name, x0, x1, side, depth, skin, inner=PLASTER, floor=OAK, ceil=CPLASTER, at=None, trim=STONE):
+    def __init__(self, name, x0, x1, side, depth, skin, inner=PLASTER, floor=OAK, ceil=CPLASTER, at=None, trim=STONE, pit=None):
         self.name, self.x0, self.x1, self.side, self.depth, self.skin, self.inner, self.trim = name, x0, x1, side, depth, skin, inner, trim
         self.front = side * 350 if at is None else at; self.back = self.front + side * depth; self.cx, self.w = (x0 + x1) / 2, x1 - x0
         lo, hi = sorted((self.front, self.back)); self.h = terrain.height(self.cx, (lo + hi) / 2); self.o = sc.object(name, (0, 0, self.h)); sc.lifted.add(self.o['__guid'])
@@ -51,7 +68,7 @@ class Building:
         for q in (self.m, self.t, self.g, self.f): q.bends = False
         if drop > 1: self.m.box(x0, self.front, -drop - 30, x1, self.back, 2, S('stucco_grey'))      # a foundation, down to the low side
         self.fdir, self.bdir = ('s', 'n') if side > 0 else ('n', 's'); self.fn, self.bn = ('south', 'north') if side > 0 else ('north', 'south')
-        self.m.box(x0, self.front, 2, x1, self.back, FLOOR, {'all': trim, 'up': floor}); self.top = CEIL + 12; self.hide = None
+        around(self.m, pit, x0, self.front, 2, x1, self.back, FLOOR, {'all': trim, 'up': floor}); self.top = CEIL + 12; self.hide = None
     def y(self, v): return self.front + self.side * v
     def shell(self, door, holes=(), side_holes=(), back_holes=()):
         s, k = self.skin, self.inner; T = 12
@@ -264,25 +281,9 @@ def disc(m, face, c, z, at, r, thick, mat, sides=20):
     poly(m, [P3(a, b, thick) for a, b in order], mat)
     for i in range(sides): a, b = order[i], order[(i + 1) % sides]; poly(m, [P3(*a, 0), P3(*b, 0), P3(*b, thick), P3(*a, thick)], mat)
 
+CAR_PAINT = {'red': '0.5,0.035,0.03,1', 'blue': '0.05,0.13,0.34,1', 'orange': '0.75,0.22,0.03,1', 'metal_white': '0.78,0.78,0.77,1', 'metal_dark': '0.03,0.032,0.036,1', 'metal_grey': '0.27,0.28,0.3,1', 'metal_green': '0.06,0.2,0.12,1'}
+CAR_SIZE = {'sedan': '186,74,47', 'compact': '156,70,49', 'sport': '180,78,39', 'van': '206,80,80'}
 def car(x, y, turn, color, z=FLOOR, parent=None, wrecked=False, van=False):
-    """A car that's part of the scenery. The ones people drive are Vehicle."""
-    m = Mesh('Car'); G = S('window_glass'); L, W = 88, 36; col = S(color)
-    if not wrecked:
-        for a in (-55, 56):
-            for b in (-1, 1):
-                q = [(a + math.cos(i / 12 * math.tau) * 13, 13 + math.sin(i / 12 * math.tau) * 13) for i in range(12)]; y0, y1 = sorted((b * 27, b * 36.5))
-                poly(m, [(p, y0, h) for p, h in q], S('rubber')); poly(m, [(p, y1, h) for p, h in reversed(q)], S('rubber'))
-                for i in range(12): c, d = q[i], q[(i + 1) % 12]; poly(m, [(c[0], y0, c[1]), (c[0], y1, c[1]), (d[0], y1, d[1]), (d[0], y0, d[1])], S('rubber'))
-                disc(m, 'n' if b > 0 else 's', a, 13, b * 36.4, 8, .8, GREY, 10)
-    k = 0 if not wrecked else -7
-    def loft(rings, mat):
-        for (x0, y0, z0, x1, y1), (u0, v0, z1, u1, v1) in zip(rings, rings[1:]): m.hexa([(x0, -y0, z0), (x1, -y1, z0), (x1, y1, z0), (x0, y0, z0), (u0, -v0, z1), (u1, -v1, z1), (u1, v1, z1), (u0, v0, z1)], mat)
-    loft([(-86, 33, 9 + k, 86, 33), (-89, 36, 20 + k, 89, 36)], DARK); loft([(-89, 36, 20 + k, 89, 36), (-86, 35, 35 + k, 87, 34), (-82, 31, 38 + k, 80, 30)], col)
-    if van: loft([(-84, 33, 38 + k, 52, 33), (-84, 31, 78 + k, 34, 30)], col); m.quad([(52.4, -29, 41 + k), (52.4, 29, 41 + k), (35.5, 26, 75 + k), (35.5, -26, 75 + k)], G)
-    else:
-        loft([(-62, 31, 38 + k, 42, 31), (-42, 26, 54 + k, 14, 26)], G); loft([(-43, 26.5, 54 + k, 15, 26.5), (-38, 24, 56.5 + k, 10, 24)], col)
-        for a, b in (((41, 30.5), (14, 26)), ((-61, 30.5), (-42, 26)), ((-10, 31), (-10, 26))):
-            for q in (-1, 1): beam(m, (a[0], q * a[1], 38 + k), (b[0], q * b[1], 54.5 + k), 3.4, 2.5, col)
-    for q in (-1, 1): m.cbox(87.5, q * 25, 26 + k, 4, 14, 6, S('strip_light') if not wrecked else DARK); m.cbox(-87.5, q * 26, 27 + k, 4, 12, 6, S('red')); m.cbox(34, q * 37, 40 + k, 5, 7, 5, col)
-    for a in (-90, 89): m.cbox(a, 0, 14 + k, 5, 68, 6, DARK)
-    m.cbox(89.6, 0, 24 + k, 1.5, 32, 7, DARK); sc.mesh(m, parent, at=(x, y, z), turn=turn)
+    """A car that's part of the scenery, with a body from tools/cars. The ones people drive are Vehicle."""
+    body = 'van' if van else 'sport' if color == 'red' and not wrecked else 'compact' if color in ('orange', 'metal_green', 'metal_grey') else 'sedan'
+    sc.object('Scenery car', (x, y, z), yaw(turn), [('Serious.SceneryCar', {'Body': body, 'Wheels': {'van': 'wheel_steel', 'sport': 'wheel_sport'}.get(body, 'wheel_five'), 'Paint': CAR_PAINT[color], 'Size': CAR_SIZE[body], 'Wrecked': wrecked})], parent=parent)

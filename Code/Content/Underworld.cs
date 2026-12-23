@@ -1,9 +1,9 @@
 namespace Serious;
 
 /// <summary>
-/// The drug trade: raw material from hidden fields, a hidden lab to turn it into something, and hidden buyers who pay in
-/// marked bills. Everything moves, everything runs out, and each person only gets so much from one spot, so nobody can
-/// stand in one place and get rich.
+/// The drug trade: somewhere to get the raw material, a table to turn it into something, and buyers who pay in marked
+/// bills. In Harlow each drug has its own building. Everything runs out until it restocks, and each person only gets so
+/// much, so nobody can stand in one place and get rich.
 /// </summary>
 public sealed class Underworld : SeriousContent
 {
@@ -54,7 +54,7 @@ public sealed class Underworld : SeriousContent
 			{
 				Id = $"{makes}_{batch}",
 				Name = batch == 1 ? null : $"{Items.Get( makes ).Name}, five at once",
-				Bench = "lab",
+				Bench = $"lab_{makes}",
 				Needs = new() { [from] = count * batch },
 				Makes = new() { [makes] = batch },
 				Seconds = seconds * (batch == 1 ? 1 : 3.5f),
@@ -69,7 +69,7 @@ public sealed class Underworld : SeriousContent
 		{
 			Id = "weed_field",
 			Name = "Weed farm",
-			Rumour = "a weed patch",
+			Rumour = "the weed farm",
 			Count = 2,
 			Supply = 90,
 			PerPerson = 45,
@@ -80,7 +80,7 @@ public sealed class Underworld : SeriousContent
 		{
 			Id = "coca_field",
 			Name = "Coca farm",
-			Rumour = "somebody growing coca",
+			Rumour = "the coca",
 			Supply = 90,
 			PerPerson = 50,
 			Build = place => Field( place, "coca_leaf", "Coca bush", GreeneryKind.Lime, 120 )
@@ -90,7 +90,7 @@ public sealed class Underworld : SeriousContent
 		{
 			Id = "chemical_drop",
 			Name = "Chemical dump",
-			Rumour = "a load of stolen chemicals",
+			Rumour = "the stolen chemicals",
 			Supply = 40,
 			PerPerson = 24,
 			Build = place =>
@@ -137,12 +137,14 @@ public sealed class Underworld : SeriousContent
 			Stay = 0.6f,
 			Supply = 45,
 			PerPerson = 25,
-			Build = place =>
+			Stock = place =>
 			{
 				// Each of them wants two of the three, so knowing who buys what is worth something
 				foreach ( var id in StreetPrices.Keys.OrderBy( x => Random.Shared.Next() ).Take( 2 ) )
 					place.Notes[id] = (int)(StreetPrices[id] * Random.Shared.Float( 0.8f, 1.15f ));
-
+			},
+			Build = place =>
+			{
 				HiddenPlaces.Person( place, Vector3.Zero, 0, "models/clothing/jacket/hoodie_and_jacket/hoodie_and_jacket.clothing", "models/clothing/hat/snapback/snapback_black.clothing" );
 				HiddenPlaces.Place<BuyerStation>( place, "deal", "Somebody waiting", "visibility", "Talk to him", Vector3.Zero, new Vector3( 26, 26, 72 ) );
 			}
@@ -180,7 +182,7 @@ public sealed class Underworld : SeriousContent
 	}
 }
 
-/// <summary>One plant or drum in a hidden field.</summary>
+/// <summary>Plants, sacks or a drum in a hidden place.</summary>
 public sealed class HarvestStation : HiddenStation
 {
 	[Property] public string ItemId { get; set; } = "";
@@ -223,21 +225,24 @@ public sealed class HarvestStation : HiddenStation
 	}
 }
 
-/// <summary>The table in the lab. Now and then somebody notices the smell.</summary>
+/// <summary>The table where drugs get made. Now and then somebody notices the smell.</summary>
 public sealed class LabStation : HiddenStation
 {
+	/// <summary>"lab" makes everything. "lab_weed", "lab_cocaine" and "lab_meth" only make the one.</summary>
+	[Property] public string Bench { get; set; } = "lab";
+
 	protected override void Open( Character who, HiddenPlace place )
 	{
 		if ( Random.Shared.Next( 100 ) < 6 )
 			GameManager.Current.Dispatch( $"Strange chemical smell reported {place.Area}", place.WorldPosition );
 
-		who.OpenBench( this, "lab" );
+		who.OpenBench( this, Bench );
 	}
 }
 
 /// <summary>
-/// Somebody who buys drugs. They pay less the more they've already had, they run out of money, and sometimes a neighbour
-/// calls the police.
+/// Somebody who buys drugs. They pay less the more they've already had, they run out of money until they restock, and
+/// sometimes a neighbour calls the police.
 /// </summary>
 public sealed class BuyerStation : HiddenStation
 {
@@ -310,11 +315,11 @@ public sealed partial class Character
 				}
 
 				GiveItem( "burner_phone" );
-				Notify( "It'll text you when things move", "sms" );
-			}, "You hear about it when something moves", "phone_iphone", HasItem( "burner_phone" ) )
+				Notify( "It'll text you when there's news", "sms" );
+			}, "You hear about it when something restocks or moves", "phone_iphone", HasItem( "burner_phone" ) )
 		};
 
-		foreach ( var place in HiddenPlaces.All )
+		foreach ( var place in HiddenPlaces.All.Where( x => HiddenPlaces.Active.Any( y => y.PlaceId == x.Id ) ) )
 		{
 			rows.Add( new MenuOption( $"Ask about {place.Rumour}", () =>
 			{
@@ -331,8 +336,8 @@ public sealed partial class Character
 					return;
 				}
 
-				ReceiveText( "Unknown", $"{place.Name}: {found.Area}. You didn't hear it from me." );
-			}, "$350 in marked bills, and it won't be true for long", "hearing" ) );
+				ReceiveText( "Unknown", $"{found.Name}: {found.Area}. You didn't hear it from me." );
+			}, "$350 in marked bills", "hearing" ) );
 		}
 
 		ShowMenu( station.Title, rows, station, "\"Keep your voice down.\"" );

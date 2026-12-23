@@ -26,6 +26,7 @@ public abstract class SeriousContent
 		VehicleModels.Clear();
 		Businesses.Clear();
 		HiddenPlaces.Clear();
+		Wardrobe.Clear();
 		Skills.Clear();
 		Recipes.Clear();
 		Statuses.Clear();

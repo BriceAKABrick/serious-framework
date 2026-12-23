@@ -1,0 +1,43 @@
+@using Sandbox;
+@using Sandbox.UI;
+@inherits PanelComponent
+@namespace Serious
+
+<root class="@(Showing ? "showing" : "")">
+@if ( Showing && Draft is not null )
+{
+	<LookEditor Look=@Draft ClothesOnly=@true DoneLabel=@($"Wear it, ${Character.ClothesPrice} cash") OnDone=@(( LookEditor editor ) => Buy( editor )) OnBack=@(() => Ui.Close())></LookEditor>
+}
+</root>
+
+@code
+{
+	Character Me => Character.Local;
+	bool Showing => Ui.Screen == UiScreen.Wardrobe && Me.IsValid() && Me.HasCharacter;
+	Appearance Draft { get; set; }
+
+	void Buy( LookEditor editor )
+	{
+		if ( Ui.Station.IsValid() )
+			Me?.RequestClothes( Ui.Station.StationId, editor.Look.ToText() );
+
+		Ui.Close();
+	}
+
+	protected override void OnUpdate()
+	{
+		if ( !Showing )
+		{
+			Draft = null;
+			return;
+		}
+
+		// Start from what they have on
+		Draft ??= Appearance.Read( Me.LookText ) ?? new Appearance();
+
+		if ( !Me.CanAct || !Ui.Station.IsValid() )
+			Ui.Close();
+	}
+
+	protected override int BuildHash() => System.HashCode.Combine( Showing, Draft );
+}
