@@ -120,6 +120,13 @@ public sealed class GameManager : Component, Component.INetworkListener
 		character.PublicId = _nextPublicId++;
 		character.IsDummy = true;
 
+		// Nobody owns a dummy, so the engine treats the host as its player. Without this its controller takes over
+		// the host's camera, and its voice component listens to their microphone.
+		character.Controller.UseCameraControls = false;
+		character.Controller.UseInputControls = false;
+		character.Controller.EnablePressing = false;
+		character.GetComponent<Voice>()?.Destroy();
+
 		character.GameObject.NetworkSpawn( new NetworkSpawnOptions
 		{
 			OrphanedMode = NetworkOrphaned.Host,
