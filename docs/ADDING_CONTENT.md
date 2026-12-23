@@ -47,6 +47,9 @@ Jobs.Add( new JobInfo
 } );
 ```
 
+Give it `Ranks` to let people move up. Each rank can do everything the ones below it can, and the default police job is a
+good one to copy. Someone with `Perm.Manage` can hire, promote and fire by pressing E on people.
+
 Check a permission with `who.Can( "press_pass" )`. It's only true while they're on duty. The built-in ones are in
 `Perm`. The job shows up at City Hall by itself, and needs a `DutyStation` somewhere to clock in at.
 
@@ -57,11 +60,12 @@ Shops.Add( new ShopInfo
 {
 	Id = "pawn_shop",
 	Name = "Pawn Shop",
-	Stock = new() { ["crowbar"] = 60 }
+	Stock = new() { ["crowbar"] = 60 },
+	Buys = new() { ["scrap_metal"] = 10 }      // what players can sell here
 } );
 ```
 
-Then put a `ShopStation` in the map with the same `ShopId`.
+Then put a `ShopStation` in the map with the same `ShopId`. **Without code:** New, Serious Shop.
 
 ## A vehicle
 
@@ -76,6 +80,129 @@ VehicleModels.Add( new VehicleModel
 	Acceleration = 15
 } );
 ```
+
+## Something to make
+
+```csharp
+Recipes.Add( new Recipe
+{
+	Id = "coffee",
+	Bench = "kitchen",
+	Needs = new() { ["water"] = 1, ["coffee_beans"] = 1 },
+	Makes = new() { ["coffee"] = 2 },
+	Seconds = 5
+} );
+```
+
+Put a `CraftingStation` in the map with the Bench `kitchen`, and it lists every recipe for that bench. For the raw
+materials, a `GatherStation` gives an item after a progress bar, needs no code, and can ask for a tool.
+
+## A button when you press E on someone
+
+```csharp
+PersonActions.Add( new PersonAction
+{
+	Id = "high_five",
+	Label = "High five",
+	Icon = "back_hand",
+	Show = ( who, them ) => !them.IsCuffed,                // runs on both sides, so don't use Data here
+	Run = ( who, them ) => who.Act( "gives a high five." ) // server
+} );
+```
+
+## A menu, a question or a progress bar
+
+You don't need to make any interface. All of these are called on the server, and the code in them runs there too.
+
+```csharp
+who.ShowMenu( "Taxi stand", new[]
+{
+	new MenuOption( "City Hall", () => Ride( who, "city_hall" ), "$15", "local_taxi" ),
+	new MenuOption( "Hospital", () => Ride( who, "hospital" ), "$20", "local_taxi" )
+}, near: station );
+
+who.AskNumber( "How much do you want to bet?", "Dollars", amount => Bet( who, amount ) );
+who.AskText( "Name your gang", "Name", name => who.SetPublic( "gang.name", name ) );
+who.Confirm( "Sell the boat?", "You can't undo this.", () => SellBoat( who ) );
+who.Progress( "Filling the tank", 8, () => Fill( car ), near: car );
+who.StartAction( safe, "Cracking the safe", 5, 1.3f, success => { if ( success ) Loot( who ); } );
+```
+
+A menu can stay open while the world changes, so check again inside it that they can still afford it.
+
+## Reacting to what happens
+
+Hooks work like `hook.Add` in Garry's Mod. Add them in `Register`:
+
+```csharp
+Hooks.CharacterLoaded.Add( who => who.Notify( "Read the rules at our Discord" ) );
+
+Hooks.Damage.Add( hit =>
+{
+	if ( hit.Victim.GetData( "armor.on", false ) ) hit.Amount *= 0.5f;
+} );
+
+Hooks.Trading.Add( trade =>
+{
+	if ( trade.Selling || trade.Who.JobId != "police" ) return;
+	trade.Price /= 2;
+} );
+```
+
+| Hook | When | Can be stopped with `Cancel()` |
+|---|---|---|
+| `ServerStarted`, `EveryMinute` | | |
+| `CharacterCreated`, `CharacterLoaded`, `CharacterLeaving` | | |
+| `EverySecond` | For each person playing | |
+| `JobChanged`, `DutyChanged` | | |
+| `Damage` | Before it hurts. Change `Amount` | Yes |
+| `Downed`, `Revived`, `Jailed` | | |
+| `UsingItem`, `UsingStation` | Before | Yes |
+| `Trading` | Before buying or selling. Change `Price` | Yes |
+| `Payday` | Before. Change `Amount` | Yes |
+| `Chat` | Before talking. Change `Text` | Yes |
+
+The shop menu shows the normal price, so tell people about a discount yourself. For hooks of your own, make a
+`public static readonly Hook<YourType>` and call `Run` on it.
+
+## Saving things
+
+```csharp
+who.SetData( "fishing.level", 3 );                    // saved, only the server knows
+who.SetData( "fishing.level", 3, show: true );        // the player's own screen can read it too
+var level = who.GetData( "fishing.level", 1 );        // 1 if it was never set
+
+who.SetPublic( "gang.name", "Northside" );            // everyone can read it, not saved
+GameManager.Current.City.Custom.Set( "lottery.pot", 5000 );   // belongs to the city
+```
+
+Numbers, text, lists and your own classes all work. Start every key with your add-on's name.
+
+## A bar like hunger
+
+```csharp
+Statuses.Add( new StatusInfo
+{
+	Id = "stress",
+	Name = "Stress",
+	Icon = "psychology",
+	Color = Color.Red,
+	Start = 0,
+	PerMinute = -2,
+	ShowAbove = 5,             // hidden while they're calm
+	OnSecond = ( who, value ) => { if ( value >= 100 ) who.Notify( "You need a break" ); }
+} );
+```
+
+Change it with `who.AddStatus( "stress", 10 )`. Hunger and thirst are in `Content/DefaultNeeds.cs`.
+
+## Finding mistakes
+
+The server looks for mistakes when it starts and prints them in the console: a shop selling an item that doesn't exist,
+two stations with the same id, a map without a jail cell. Type `serious_check` to run it again.
+
+Content reloads when you save a code file while the game is running. The exception is a map component or a menu that's
+already open.
 
 ## A chat command
 
@@ -110,6 +237,7 @@ furniture is props, and the parts the game uses are components you can move, cop
 | `Map Marker` | Where people spawn, wake up in hospital, get jailed and let out, and where parked cars appear |
 | `Home For Sale` | A front door that can be bought. Give it an unused `PropertyId`, and put a `StashStation` with the same one inside |
 | Any `Station` | A counter, cash machine, locker or mailbox |
+| `CraftingStation`, `GatherStation` | A bench to make things at, and somewhere to get raw materials |
 | `Clerk` | Somebody standing behind a counter. Only for looks |
 | `Greenery` | A tree or a pot plant, any height |
 
@@ -129,8 +257,10 @@ whole scene again, so anything you changed by hand is lost.
 |---|---|
 | Items | `GiveItem`, `TakeItem`, `HasItem`, `CountItem`, `CanCarry` |
 | Money | `AddCash`, `TakeCash`, `AddBank`, `Charge` |
-| Health | `Heal`, `Hurt`, `Revive`, `Stun` |
-| Screen | `Notify`, `SetObjective`, `StartAction` for the timing game |
+| Health | `Heal`, `Hurt`, `Revive`, `Stun`, `AddStatus`, `GetStatus` |
+| Work | `SetJob`, `SetRank`, `Hire`, `Fire`, `Craft`, `OpenBench` |
+| Saving | `SetData`, `GetData`, `SetPublic`, `GetPublic` |
+| Screen | `Notify`, `SetObjective`, `Progress`, `ShowMenu`, `AskText`, `AskNumber`, `Confirm`, `StartAction` for the timing game |
 | Talking | `Say`, `Act`, `Describe`, `NameFor`, `Learn` |
 | Checks | `Can`, `IsAdmin`, `IsNear`, `CanAct`, `OnDuty`, `Job` |
 

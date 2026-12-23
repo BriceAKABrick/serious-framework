@@ -49,7 +49,7 @@ public sealed partial class Character
 		}
 
 		if ( !EnoughPolice() ) return;
-		StartAction( "lockpick_car", vehicle, "Picking the lock", 4, 1.25f );
+		StartAction( vehicle, "Picking the lock", 4, 1.25f, success => FinishCarLockpick( vehicle, success ) );
 	}
 
 	void FinishCarLockpick( Vehicle vehicle, bool success )
@@ -95,6 +95,7 @@ public sealed partial class Character
 
 		vehicle.Remove();
 		GiveItem( "marked_bills", pay, null, ignoreWeight: true );
+		GiveItem( "scrap_metal", Random.Shared.Next( 2, 6 ) );
 		Notify( $"The car's gone. You got ${pay:n0} in marked bills.", "payments" );
 	}
 
@@ -187,7 +188,7 @@ public sealed partial class Character
 					}
 					else if ( HasItem( "lockpick" ) )
 					{
-						StartAction( "lockpick_door", door, "Picking the lock", 5, 1.4f );
+						StartAction( door, "Picking the lock", 5, 1.4f, success => FinishDoorLockpick( door, success ) );
 					}
 					else
 					{
@@ -210,6 +211,10 @@ public sealed partial class Character
 				door.SetOwner( CharacterId );
 				Notify( $"{door.Address} is yours", "home" );
 				break;
+
+			case "sell" when mine && GameManager.Current.City.Stashes.TryGetValue( door.PropertyId, out var stash ) && stash.Count > 0:
+				Notify( "Empty your stash first", "error" );
+				return;
 
 			case "sell" when mine:
 				door.SetOwner( "" );

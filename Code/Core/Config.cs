@@ -34,6 +34,9 @@ public static class Config
 	[ConVar( "serious.character_slots", Flags, Help = "Characters each player can have alive at once." )]
 	public static int CharacterSlots { get; set; } = 3;
 
+	[ConVar( "serious.needs", Flags, Help = "People get hungry and thirsty." )]
+	public static bool Needs { get; set; } = true;
+
 	[ConVar( "serious.max_weight", Flags, Help = "Kilograms a person can carry." )]
 	public static float MaxWeight { get; set; } = 30;
 

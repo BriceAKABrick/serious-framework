@@ -69,6 +69,26 @@
 						}
 					</div>
 				}
+				@if ( Buys.Count > 0 )
+				{
+					<div class="column-title">They buy</div>
+					@foreach ( var (id, price) in Buys )
+					{
+						var item = Items.Get( id );
+						if ( item is null ) continue;
+						var have = Data.Items.Where( x => x.Id == id && x.Meta != Character.IssuedMeta ).Sum( x => x.Count );
+						<div class="item">
+							<i>@item.Icon</i>
+							<div class="words">
+								<div class="name">@item.Name</div>
+								<div class="hint">@($"You have {have}")</div>
+							</div>
+							<div class="price">@Money( price )</div>
+							<button class="@(have > 0 ? "" : "off")" @onclick=@(() => Me.RequestSell( Ui.Station?.StationId, id, 1 ))>Sell</button>
+							<button class="@(have > 0 ? "" : "off")" @onclick=@(() => Me.RequestSell( Ui.Station?.StationId, id, have ))>Sell all</button>
+						</div>
+					}
+				}
 		}
 
 		@if ( Ui.Screen == UiScreen.Bank )
@@ -215,26 +235,9 @@
 				@if ( Them.IsValid() )
 				{
 					<div class="grid">
-						<button @onclick=@(() => Act( "introduce" ))><i>handshake</i>Introduce yourself</button>
-						<button @onclick=@(() => Act( "share_number" ))><i>contact_phone</i>Give your number</button>
-						<button @onclick=@(() => Act( "treat" ))><i>healing</i>Bandage them</button>
-						@if ( Them.IsDowned )
+						@foreach ( var action in PersonActions.All.Where( x => x.IsShown( Me, Them ) ) )
 						{
-							<button @onclick=@(() => Act( "revive" ))><i>medical_services</i>Revive</button>
-						}
-						@if ( Me.Can( Perm.Cuff ) )
-						{
-							<button @onclick=@(() => Act( "cuff" ))><i>link</i>@(Them.IsCuffed ? "Take off handcuffs" : "Handcuff")</button>
-						}
-						@if ( Me.Can( Perm.Cuff ) || Me.Can( Perm.Revive ) )
-						{
-							<button @onclick=@(() => Act( "escort" ))><i>directions_walk</i>@(Them.EscortedBy == Me ? "Let go" : "Take by the arm")</button>
-							<button @onclick=@(() => Act( "vehicle" ))><i>airport_shuttle</i>Put in vehicle</button>
-						}
-						@if ( Me.Can( Perm.Search ) )
-						{
-							<button @onclick=@(() => Act( "search" ))><i>search</i>Search</button>
-							<button @onclick=@(() => Act( "seize" ))><i>front_hand</i>Seize illegal items</button>
+							<button @onclick=@(() => Act( action ))><i>@action.Icon</i>@(action.Text( Me, Them ))</button>
 						}
 					</div>
 
@@ -275,6 +278,39 @@
 							<button @onclick=@(() => Me.RequestGiveItem( Them, index, stack.Id, 1 ))>Give one</button>
 						</div>
 					}
+				}
+		}
+
+		@if ( Ui.Screen == UiScreen.Menu && Ui.Menu is { } menu )
+		{
+				@if ( !string.IsNullOrEmpty( menu.Text ) )
+				{
+					<div class="text">@menu.Text</div>
+				}
+				@if ( menu.Placeholder is not null )
+				{
+					<div class="line">
+						<TextEntry Value:bind=@Amount Numeric=@menu.Number MaxLength=@(200) Placeholder=@menu.Placeholder />
+						<button class="primary" @onclick=@(() => Choose( 0 ))>OK</button>
+					</div>
+				}
+				@for ( var i = 0; i < menu.Rows.Count; i++ )
+				{
+					var index = i;
+					var row = menu.Rows[i];
+					<div class="choice @(row.Disabled ? "off" : "")" @onclick=@(() => Choose( index ))>
+						@if ( !string.IsNullOrEmpty( row.Icon ) )
+						{
+							<i>@row.Icon</i>
+						}
+						<div class="words">
+							<div class="name">@row.Label</div>
+							@if ( !string.IsNullOrEmpty( row.Hint ) )
+							{
+								<div class="hint">@row.Hint</div>
+							}
+						</div>
+					</div>
 				}
 		}
 
@@ -319,10 +355,11 @@
 	Character Them => Ui.Person;
 	Character.PrivateState Data => Me.Private;
 	ShopInfo Shop => Shops.Get( (Ui.Station as ShopStation)?.ShopId );
+	Dictionary<string, int> Buys => Shop?.Buys ?? new();
 	GarageStation Garage => Ui.Station as GarageStation;
 
 	bool Showing => Me.IsValid() && Me.HasCharacter && Ui.Screen is UiScreen.Inventory or UiScreen.Shop or UiScreen.Bank
-		or UiScreen.JobCenter or UiScreen.Dealership or UiScreen.Garage or UiScreen.Stash or UiScreen.Person or UiScreen.Door or UiScreen.Help;
+		or UiScreen.JobCenter or UiScreen.Dealership or UiScreen.Garage or UiScreen.Stash or UiScreen.Person or UiScreen.Door or UiScreen.Menu or UiScreen.Help;
 
 	static string Money( int amount ) => $"${amount:n0}";
 	static int Number( string text ) => int.TryParse( text, out var number ) ? Math.Max( 0, number ) : 0;
@@ -332,6 +369,7 @@
 		UiScreen.Inventory => "Inventory",
 		UiScreen.Person => Me.NameFor( Them ),
 		UiScreen.Door => Ui.Door?.Address ?? "",
+		UiScreen.Menu => Ui.Menu?.Title ?? "",
 		UiScreen.Shop => Shop?.Name ?? "Shop",
 		UiScreen.Help => "How to play",
 		_ => Ui.Station?.Title ?? ""
@@ -386,15 +424,29 @@
 		Amount = "";
 	}
 
-	void Act( string action )
+	void Act( PersonAction action )
 	{
-		if ( action is "search" or "seize" )
+		// What a search finds is shown in this window
+		if ( action.Id is "search" or "seize" )
 			Searched = Them;
 
-		Me.RequestPersonAction( Them, action );
+		Me.RequestPersonAction( Them, action.Id );
 
-		if ( action is "escort" or "vehicle" or "revive" or "introduce" or "share_number" )
+		if ( !action.KeepOpen )
 			Ui.Close();
+	}
+
+	void Choose( int index )
+	{
+		var menu = Ui.Menu;
+		if ( menu is null || (index < menu.Rows.Count && menu.Rows[index].Disabled) ) return;
+
+		var answer = Amount;
+		Amount = "";
+
+		// Close first, so a menu that opens another one works
+		Ui.Close();
+		Me.RequestMenuChoice( menu.Id, index, answer );
 	}
 
 	protected override void OnUpdate()
@@ -413,6 +465,7 @@
 		{
 			UiScreen.Person => !Them.IsValid() || !Them.HasCharacter || !Me.IsNear( Them, 200 ),
 			UiScreen.Door => !Ui.Door.IsValid() || !Me.IsNear( Ui.Door, 260 ),
+			UiScreen.Menu => Ui.Menu?.Near is { } spot && Vector3.DistanceBetween( Me.WorldPosition, spot ) > 280,
 			UiScreen.Inventory or UiScreen.Help => false,
 			_ => !Ui.Station.IsValid() || !Me.IsNear( Ui.Station, Station.Reach )
 		};
@@ -422,5 +475,5 @@
 	}
 
 	protected override int BuildHash() => System.HashCode.Combine( Ui.Version, Me?.EquippedId, Me?.JobId, Me?.OnDuty,
-		System.HashCode.Combine( Them?.IsCuffed, Them?.IsDowned, Them?.EscortedBy, Ui.Door?.IsLocked, Ui.Door?.IsOpen, Ui.Door?.OwnerId ) );
+		System.HashCode.Combine( Them?.IsCuffed, Them?.IsDowned, Them?.EscortedBy, Ui.Door?.IsLocked, Ui.Door?.IsOpen, Ui.Door?.OwnerId, (int)(Them?.Health ?? 0) ) );
 }

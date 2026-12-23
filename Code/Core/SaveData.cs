@@ -41,6 +41,16 @@ public sealed class CharacterData
 	public List<PhoneMessage> Messages { get; set; } = new();
 	public List<OwnedVehicle> Vehicles { get; set; } = new();
 
+	/// <summary>Job id to the rank they have in it.</summary>
+	public Dictionary<string, int> Ranks { get; set; } = new();
+	public Dictionary<string, float> Statuses { get; set; } = new();
+
+	/// <summary>Add-on values only the server knows. Use Character.SetData.</summary>
+	public DataBag Custom { get; set; } = new();
+
+	/// <summary>Add-on values the player's own machine gets to see too.</summary>
+	public DataBag Shown { get; set; } = new();
+
 	public string FullName() => $"{FirstName} {LastName}";
 }
 
@@ -102,6 +112,9 @@ public sealed class CityData
 	/// <summary>Property id to the owner's character id.</summary>
 	public Dictionary<string, string> Properties { get; set; } = new();
 	public Dictionary<string, List<ItemStack>> Stashes { get; set; } = new();
+
+	/// <summary>Add-on values that belong to the city, like who runs which gang.</summary>
+	public DataBag Custom { get; set; } = new();
 }
 
 /// <summary>

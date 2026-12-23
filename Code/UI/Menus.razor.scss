@@ -75,6 +75,22 @@ Menus
 	.column { flex-direction: column; flex-grow: 1; flex-basis: 0; }
 	.column-title { font-size: 15px; font-weight: 600; color: $accent; padding: 14px 0px 4px 0px; flex-shrink: 0; }
 
+	.choice
+	{
+		align-items: center;
+		gap: 14px;
+		min-height: 52px;
+		padding: 10px 14px;
+		border-radius: 7px;
+		background-color: $raised;
+		cursor: pointer;
+		flex-shrink: 0;
+
+		i { color: $accent; width: 28px; flex-shrink: 0; }
+		&:hover { background-color: $raised-hover; }
+		&.off { opacity: 0.45; pointer-events: none; }
+	}
+
 	.grid
 	{
 		flex-wrap: wrap;

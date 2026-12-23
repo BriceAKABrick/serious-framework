@@ -19,6 +19,10 @@ public sealed partial class Character
 		public List<PhoneContact> Contacts { get; set; } = new();
 		public List<PhoneMessage> Messages { get; set; } = new();
 		public List<OwnedVehicle> Vehicles { get; set; } = new();
+		public Dictionary<string, float> Statuses { get; set; } = new();
+
+		/// <summary>Add-on values the player is allowed to see. Read them with GetData.</summary>
+		public DataBag Shown { get; set; } = new();
 
 		public float Weight() => Items.Sum( x => x.TotalWeight() );
 		public int Count( string id ) => Items.Where( x => x.Id == id ).Sum( x => x.Count );
@@ -153,6 +157,7 @@ public sealed partial class Character
 			}
 		};
 
+		Hooks.CharacterCreated.Run( data );
 		_account.Characters.Add( data );
 		GameManager.Current.GetCitizen( data );
 		Storage.SaveAccount( _account );
@@ -169,9 +174,8 @@ public sealed partial class Character
 
 		_account.Characters.Remove( data );
 
+		PropertyDoor.ReleaseAll( id );
 		var city = GameManager.Current.City;
-		foreach ( var property in city.Properties.Where( x => x.Value == id ).Select( x => x.Key ).ToList() )
-			PropertyDoor.Release( property );
 
 		// A deleted character's name is free again, unless they have a record
 		if ( city.Citizens.TryGetValue( id, out var file ) && file.Records.Count == 0 )
@@ -192,6 +196,7 @@ public sealed partial class Character
 		Data = data;
 		CharacterId = data.Id;
 		JobId = Jobs.Get( data.Job ) is not null ? data.Job : "civilian";
+		Rank = Job?.ClampRank( data.Ranks.TryGetValue( JobId, out var rank ) ? rank : 0 ) ?? 0;
 		OnDuty = false;
 		Health = Math.Clamp( data.Health, 1, 100 );
 		IsCuffed = false;
@@ -213,6 +218,7 @@ public sealed partial class Character
 
 		MarkDirty();
 		Notify( $"Welcome, {data.FirstName}. Press F1 for help.", "waving_hand" );
+		Hooks.CharacterLoaded.Run( this );
 	}
 
 	/// <summary>Back to the character screen.</summary>
@@ -244,8 +250,9 @@ public sealed partial class Character
 			GameManager.Current?.AddRecord( Data, "System", "Fled custody (disconnected in handcuffs)" );
 		}
 
+		Hooks.CharacterLeaving.Run( this );
 		EndDuty();
-		CancelRobbery();
+		CancelEverything();
 
 		if ( IsSeated )
 			Vehicle.Containing( this )?.EjectAny( this );
@@ -253,6 +260,8 @@ public sealed partial class Character
 		SaveNow();
 		Data = null;
 		CharacterId = "";
+		Rank = 0;
+		Public.Clear();
 		IsDowned = false;
 		IsCuffed = false;
 		EquippedId = "";
@@ -297,7 +306,9 @@ public sealed partial class Character
 			Known = Data.Known,
 			Contacts = Data.Contacts,
 			Messages = Data.Messages,
-			Vehicles = Data.Vehicles
+			Vehicles = Data.Vehicles,
+			Statuses = Data.Statuses,
+			Shown = Data.Shown
 		} ) );
 	}
 

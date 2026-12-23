@@ -21,8 +21,11 @@ public static class ChatCommands
 
 	public static void Add( string name, string help, Action<Character, string> run, bool adminOnly = false )
 	{
+		name = name.ToLowerInvariant();
 		All_[name] = new Command { Name = name, Help = help, Run = run, AdminOnly = adminOnly };
 	}
+
+	public static void Clear() => All_.Clear();
 
 	/// <summary>Returns false if there's no such command, or they're not allowed to know there is.</summary>
 	public static bool Run( Character who, string name, string text )

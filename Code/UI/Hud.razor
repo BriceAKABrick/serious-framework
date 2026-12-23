@@ -49,6 +49,15 @@
 			<div class="cash">@Money( Me.Private.Cash )</div>
 			<div class="job" style="color: @((Me.Job?.Color ?? Color.White).Hex);">@JobText()</div>
 		</div>
+		@foreach ( var status in Statuses.All.Where( IsShown ) )
+		{
+			<div class="need">
+				<i style="color: @status.Color.Hex;">@status.Icon</i>
+				<div class="need-bar">
+					<div class="need-fill" style="width: @((int)Me.GetStatus( status.Id ))%; background-color: @status.Color.Hex;"></div>
+				</div>
+			</div>
+		}
 		<div class="health">
 			<div class="health-fill @(Me.Health < 30 ? "low" : "")" style="width: @((int)Me.Health)%;"></div>
 		</div>
@@ -88,6 +97,17 @@
 	{
 		<div class="crosshair"></div>
 		<div class="held">@(Items.Get( Me.EquippedId )?.Name) @AmmoText()</div>
+	}
+
+	@if ( Ui.ProgressTitle.Length > 0 )
+	{
+		<div class="skill">
+			<div class="skill-title">@Ui.ProgressTitle</div>
+			<div class="progress-bar">
+				<div class="progress-fill" style="width: @(Percent( Math.Clamp( (float)Ui.ProgressAge / Ui.ProgressSeconds, 0f, 1f ) ))%;"></div>
+			</div>
+			<div class="skill-hint">Stay where you are</div>
+		</div>
 	}
 
 	@if ( SkillCheck.Active )
@@ -165,7 +185,18 @@ else
 	{
 		var name = Me.Job?.Name ?? "Civilian";
 		if ( Me.JobId == "civilian" ) return name;
+
+		// A rank says enough by itself: "Sergeant, on duty"
+		if ( Me.Job is { } job ) name = job.RankName( Me.Rank );
 		return Me.OnDuty ? $"{name}, on duty" : $"{name}, off duty";
+	}
+
+	bool IsShown( StatusInfo status )
+	{
+		if ( !status.IsEnabled ) return false;
+
+		var value = Me.GetStatus( status.Id );
+		return value < status.ShowBelow && value > status.ShowAbove;
 	}
 
 	string AmmoText()

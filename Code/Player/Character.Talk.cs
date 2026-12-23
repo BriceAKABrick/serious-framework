@@ -31,7 +31,8 @@ public sealed partial class Character
 		MarkDirty();
 	}
 
-	void AddContact( string name, string number )
+	/// <summary>Server: saves a number in their phone.</summary>
+	public void AddContact( string name, string number )
 	{
 		if ( Data is null || Data.Contacts.Any( x => x.Number == number ) ) return;
 		Data.Contacts.Add( new PhoneContact { Name = name, Number = number } );
@@ -51,7 +52,12 @@ public sealed partial class Character
 
 		if ( text[0] != '/' )
 		{
-			Say( "say", text, SayRange );
+			if ( !HasCharacter ) return;
+
+			var chat = Hooks.Chat.Run( new ChatEvent { Who = this, Text = text } );
+			if ( !chat.Cancelled && !string.IsNullOrWhiteSpace( chat.Text ) )
+				Say( "say", chat.Text, SayRange );
+
 			return;
 		}
 

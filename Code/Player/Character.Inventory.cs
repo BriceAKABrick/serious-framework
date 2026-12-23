@@ -5,8 +5,8 @@ public sealed partial class Character
 {
 	public float CarriedWeight() => Data?.Items.Sum( x => x.TotalWeight() ) ?? 0;
 
-	/// <summary>Server: how many of an item they're carrying.</summary>
-	public int CountItem( string id ) => Data?.Items.Where( x => x.Id == id ).Sum( x => x.Count ) ?? 0;
+	/// <summary>How many of an item they're carrying. Works on the server and on the player's own machine.</summary>
+	public int CountItem( string id ) => (Data?.Items ?? Private.Items).Where( x => x.Id == id ).Sum( x => x.Count );
 	public bool HasItem( string id, int count = 1 ) => CountItem( id ) >= count;
 
 	/// <summary>Server: whether that many would fit.</summary>
@@ -98,6 +98,11 @@ public sealed partial class Character
 		var stack = StackAt( index, id );
 		var item = stack?.Info();
 		if ( item is null ) return;
+
+		if ( Hooks.UsingItem.Run( new ItemEvent { Who = this, Item = item, Stack = stack } ).Cancelled ) return;
+
+		// A handler may have moved or taken it
+		if ( Data is null || !Data.Items.Contains( stack ) ) return;
 
 		if ( item.Weapon is not null )
 		{
@@ -256,11 +261,18 @@ public sealed partial class Character
 		var item = Items.Get( itemId );
 		if ( item is null ) return;
 
-		if ( item.Weapon is not null && price > 0 && !HasItem( "weapon_license" ) )
+		if ( item.Weapon is { NeedsLicense: true } && price > 0 && !HasItem( "weapon_license" ) )
 		{
 			Notify( "You need a weapon license from City Hall", "error" );
 			return;
 		}
+
+		var trade = Hooks.Trading.Run( new TradeEvent { Who = this, Shop = shop, Item = item, Count = count, Price = price } );
+		if ( trade.Cancelled ) return;
+
+		// Job gear stays job gear, whatever a handler does to the price
+		var issued = price <= 0;
+		price = Math.Max( 0, trade.Price );
 
 		if ( !CanCarry( itemId, count ) )
 		{
@@ -275,8 +287,52 @@ public sealed partial class Character
 		}
 
 		// Free gear belongs to the job, so it goes back when the shift ends
-		GiveItem( itemId, count, price <= 0 ? IssuedMeta : itemId == "weapon_license" ? Data.FullName() : null );
+		GiveItem( itemId, count, issued ? IssuedMeta : itemId == "weapon_license" ? Data.FullName() : null );
 		Notify( $"{count}x {item.Name}" + (price > 0 ? $" for ${price * count:n0}" : ""), "shopping_bag" );
+	}
+
+	/// <summary>Sells things to a shop that buys them. Gear lent by a job can't be sold.</summary>
+	[Rpc.Host( NetFlags.OwnerOnly | NetFlags.Reliable )]
+	public void RequestSell( string stationId, string itemId, int count )
+	{
+		if ( !CanAct ) return;
+
+		var shop = Shops.Get( Station.For<ShopStation>( this, stationId )?.ShopId );
+		var item = Items.Get( itemId );
+		if ( shop is null || item is null || !shop.Buys.TryGetValue( itemId, out var price ) ) return;
+
+		if ( !string.IsNullOrEmpty( shop.Job ) && !(OnDuty && JobId == shop.Job) )
+		{
+			Notify( "This is for staff on duty", "error" );
+			return;
+		}
+
+		var stacks = Data.Items.Where( x => x.Id == itemId && x.Meta != IssuedMeta ).ToList();
+		count = Math.Min( count, stacks.Sum( x => x.Count ) );
+		if ( count <= 0 )
+		{
+			Notify( "You have none to sell", "error" );
+			return;
+		}
+
+		var trade = Hooks.Trading.Run( new TradeEvent { Who = this, Shop = shop, Item = item, Count = count, Price = price, Selling = true } );
+		if ( trade.Cancelled ) return;
+
+		var left = count;
+		foreach ( var stack in stacks )
+		{
+			var taken = Math.Min( left, stack.Count );
+			stack.Count -= taken;
+			left -= taken;
+			if ( left <= 0 ) break;
+		}
+
+		AfterRemoving();
+
+		// Whatever a handler did to the inventory meanwhile, only pay for what was really handed over
+		var pay = (int)Math.Min( int.MaxValue / 2, (long)Math.Max( 0, trade.Price ) * (count - left) );
+		AddCash( pay );
+		Notify( $"Sold {count - left}x {item.Name} for ${pay:n0}", "payments" );
 	}
 
 	// Stash at home -----------------------------------------------------------------------------------------------

@@ -1,6 +1,6 @@
 namespace Serious;
 
-/// <summary>Jobs, tasks and timed actions like lockpicking.</summary>
+/// <summary>Clocking in and out, deliveries and the mechanic's work.</summary>
 public sealed partial class Character
 {
 	/// <summary>Marks gear lent out by a job.</summary>
@@ -29,10 +29,7 @@ public sealed partial class Character
 			return;
 		}
 
-		EndDuty();
-		JobId = job.Id;
-		Data.Job = job.Id;
-		MarkDirty();
+		SetJob( job.Id );
 		Notify( $"You now work as {job.Name}. Clock in at your workplace.", "work" );
 	}
 
@@ -56,7 +53,8 @@ public sealed partial class Character
 		foreach ( var (id, count) in Job.DutyItems )
 			GiveItem( id, count, IssuedMeta, ignoreWeight: true );
 
-		Notify( $"On duty as {Job.Name}", "login" );
+		Notify( $"On duty as {Job.RankName( Rank )}", "login" );
+		Hooks.DutyChanged.Run( this );
 	}
 
 	/// <summary>Server: clocks out, and hands back whatever the job lent them.</summary>
@@ -68,6 +66,7 @@ public sealed partial class Character
 		if ( !OnDuty ) return;
 		OnDuty = false;
 		RemoveIssuedItems();
+		Hooks.DutyChanged.Run( this );
 	}
 
 	void RemoveIssuedItems()
@@ -154,71 +153,6 @@ public sealed partial class Character
 		SetObjective( "", default );
 	}
 
-	// Timed actions with a skill check ----------------------------------------------------------------------------
-
-	string _action;
-	Component _actionTarget;
-	int _actionRounds;
-	TimeSince _sinceAction;
-
-	/// <summary>
-	/// Server: starts a skill check on the player's screen. When they finish, <see cref="FinishAction"/> decides
-	/// what happens. The server remembers what was started, so a client can't claim to have done something else.
-	/// </summary>
-	public void StartAction( string action, Component target, string title, int rounds, float speed )
-	{
-		_action = action;
-		_actionTarget = target;
-		_actionRounds = rounds;
-		_sinceAction = 0;
-		ReceiveSkillCheck( title, rounds, speed );
-	}
-
-	[Rpc.Owner( NetFlags.HostOnly | NetFlags.Reliable )]
-	void ReceiveSkillCheck( string title, int rounds, float speed )
-	{
-		Ui.Close();
-		SkillCheck.Start( title, rounds, speed, success => ReportAction( success ) );
-	}
-
-	[Rpc.Host( NetFlags.OwnerOnly | NetFlags.Reliable )]
-	void ReportAction( bool success )
-	{
-		var action = _action;
-		var target = _actionTarget;
-		_action = null;
-		_actionTarget = null;
-
-		if ( action is null || !CanAct || !IsNear( target, 260 ) ) return;
-
-		// Nobody can finish the rounds faster than this
-		if ( _sinceAction < _actionRounds * 0.25f ) return;
-
-		FinishAction( action, target, success );
-	}
-
-	void FinishAction( string action, Component target, bool success )
-	{
-		switch ( action )
-		{
-			case "lockpick_car" when target is Vehicle vehicle:
-				FinishCarLockpick( vehicle, success );
-				break;
-
-			case "lockpick_door" when target is PropertyDoor door:
-				FinishDoorLockpick( door, success );
-				break;
-
-			case "repair_car" when target is Vehicle vehicle:
-				FinishRepair( vehicle, success );
-				break;
-
-			case "workshop":
-				FinishWorkshop( success );
-				break;
-		}
-	}
-
 	// Mechanic ----------------------------------------------------------------------------------------------------
 
 	/// <summary>Server: use a repair kit on the nearest car.</summary>
@@ -237,7 +171,7 @@ public sealed partial class Character
 			return;
 		}
 
-		StartAction( "repair_car", vehicle, "Repairing", Can( Perm.Mechanic ) ? 3 : 5, Can( Perm.Mechanic ) ? 0.8f : 1.3f );
+		StartAction( vehicle, "Repairing", Can( Perm.Mechanic ) ? 3 : 5, Can( Perm.Mechanic ) ? 0.8f : 1.3f, success => FinishRepair( vehicle, success ) );
 	}
 
 	void FinishRepair( Vehicle vehicle, bool success )
@@ -270,7 +204,7 @@ public sealed partial class Character
 			return;
 		}
 
-		StartAction( "workshop", bench, "Rebuilding an engine part", 4, 1f );
+		StartAction( bench, "Rebuilding an engine part", 4, 1f, FinishWorkshop );
 	}
 
 	void FinishWorkshop( bool success )

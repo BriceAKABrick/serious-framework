@@ -58,7 +58,10 @@ public sealed partial class Character
 	public void RequestUseStation( string id )
 	{
 		if ( !CanAct || IsSeated ) return;
-		Station.For<Station>( this, id )?.OnUse( this );
+		if ( Station.For<Station>( this, id ) is not { } station ) return;
+		if ( Hooks.UsingStation.Run( new StationEvent { Who = this, Station = station } ).Cancelled ) return;
+
+		station.OnUse( this );
 	}
 }
 
@@ -120,7 +123,11 @@ public sealed class DeliveryStation : Station
 
 public sealed class WorkshopStation : Station
 {
-	public override void OnUse( Character who ) => who.StartWorkshop( this );
+	/// <summary>Paid work for mechanics, and every recipe made at a "workbench".</summary>
+	public override void OnUse( Character who )
+	{
+		who.OpenBench( this, "workbench", new MenuOption( "Rebuild an engine part", () => who.StartWorkshop( this ), "Paid work for a mechanic on duty", "build", !who.Can( Perm.Mechanic ) ) );
+	}
 }
 
 public sealed class RegisterStation : Station

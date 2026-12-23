@@ -8,6 +8,9 @@ public sealed class ShopInfo
 	/// <summary>Item id to price. A price of 0 is free, for job armouries.</summary>
 	public Dictionary<string, int> Stock { get; set; } = new();
 
+	/// <summary>Item id to what the shop pays for one. Empty for shops that only sell.</summary>
+	public Dictionary<string, int> Buys { get; set; } = new();
+
 	/// <summary>Only people on duty in this job can buy. Empty for everyone.</summary>
 	public string Job { get; set; }
 }
@@ -31,6 +34,32 @@ public static class Shops
 	}
 
 	public static void Clear() => All_.Clear();
+}
+
+/// <summary>A shop made in the editor instead of in code: right click in the asset browser, New, Serious Shop.</summary>
+[AssetType( Name = "Serious Shop", Extension = "sfshop", Category = "Serious" )]
+public sealed class ShopAsset : GameResource
+{
+	[Property] public string Id { get; set; }
+	[Property] public string Name { get; set; }
+
+	/// <summary>Item id to price. 0 is free job gear.</summary>
+	[Property] public Dictionary<string, int> Stock { get; set; } = new();
+
+	/// <summary>Item id to what the shop pays for one.</summary>
+	[Property] public Dictionary<string, int> Buys { get; set; } = new();
+
+	/// <summary>Only for people on duty in this job. Optional.</summary>
+	[Property] public string Job { get; set; }
+
+	public ShopInfo ToShop() => new()
+	{
+		Id = string.IsNullOrWhiteSpace( Id ) ? ResourceName : Id,
+		Name = string.IsNullOrWhiteSpace( Name ) ? ResourceName : Name,
+		Stock = Stock ?? new(),
+		Buys = Buys ?? new(),
+		Job = Job
+	};
 }
 
 public sealed class VehicleModel

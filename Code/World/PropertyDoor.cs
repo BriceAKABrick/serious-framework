@@ -28,6 +28,7 @@ public sealed class PropertyDoor : Component, Component.IPressable
 		if ( OwnerId.Length == 0 )
 		{
 			city.Properties.Remove( PropertyId );
+			city.Stashes.Remove( PropertyId );
 			IsLocked = false;
 		}
 		else
@@ -45,7 +46,22 @@ public sealed class PropertyDoor : Component, Component.IPressable
 		if ( door.IsValid() )
 			door.SetOwner( "" );
 		else
+		{
 			GameManager.Current?.City?.Properties.Remove( propertyId );
+			GameManager.Current?.City?.Stashes.Remove( propertyId );
+		}
+	}
+
+	/// <summary>Server: puts everything a character owned up for sale. What was in the stashes is gone.</summary>
+	public static void ReleaseAll( string characterId )
+	{
+		var city = GameManager.Current?.City;
+		if ( city is null ) return;
+
+		foreach ( var property in city.Properties.Where( x => x.Value == characterId ).Select( x => x.Key ).ToList() )
+			Release( property );
+
+		Storage.SaveCity( city );
 	}
 
 	protected override void OnUpdate()

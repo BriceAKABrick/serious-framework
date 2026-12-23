@@ -22,6 +22,7 @@ public sealed class GameManager : Component, Component.INetworkListener
 	TimeUntil _nextSave = 60;
 	TimeUntil _nextPay = 600;
 	TimeUntil _nextAmbient = 5;
+	TimeUntil _nextMinute = 60;
 
 	protected override void OnAwake()
 	{
@@ -81,6 +82,8 @@ public sealed class GameManager : Component, Component.INetworkListener
 		City = Storage.LoadCity();
 		_nextPay = Config.PayMinutes * 60;
 		Town.Current?.SpawnDoors( City );
+		ContentCheck.Run();
+		Hooks.ServerStarted.Run( this );
 	}
 
 	/// <summary>Someone finished joining. This runs on the server.</summary>
@@ -169,6 +172,12 @@ public sealed class GameManager : Component, Component.INetworkListener
 			_nextAmbient = 20;
 			Town.Current?.RefillParkedCars();
 		}
+
+		if ( _nextMinute )
+		{
+			_nextMinute = 60;
+			Hooks.EveryMinute.Run( this );
+		}
 	}
 
 	void PayEveryone()
@@ -177,11 +186,11 @@ public sealed class GameManager : Component, Component.INetworkListener
 		{
 			if ( !character.HasCharacter || character.IsDummy || !character.OnDuty ) continue;
 
-			var salary = character.Job?.Salary ?? 0;
-			if ( salary <= 0 ) continue;
+			var pay = Hooks.Payday.Run( new PaydayEvent { Who = character, Amount = character.Job?.SalaryAt( character.Rank ) ?? 0 } );
+			if ( pay.Cancelled || pay.Amount <= 0 ) continue;
 
-			character.AddBank( salary );
-			character.Notify( $"Payday: ${salary:n0} from {character.Job.Name}", "payments" );
+			character.AddBank( pay.Amount );
+			character.Notify( $"Payday: ${pay.Amount:n0} from {character.Job.Name}", "payments" );
 		}
 	}
 

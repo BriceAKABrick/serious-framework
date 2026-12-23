@@ -52,6 +52,9 @@ public sealed class WeaponInfo
 	/// <summary>Stuns instead of hurting, for this many seconds.</summary>
 	public float StunSeconds { get; set; }
 
+	/// <summary>Buying it takes a weapon license, and police can seize it from anyone without one.</summary>
+	public bool NeedsLicense { get; set; }
+
 	/// <summary>Police get a "shots fired" call when it's used.</summary>
 	public bool Loud { get; set; }
 
@@ -128,6 +131,24 @@ public sealed class ItemAsset : GameResource
 	/// <summary>Health given back when used. 0 does nothing.</summary>
 	[Property] public float Heals { get; set; }
 
+	/// <summary>Turns it into something you hold and fight with.</summary>
+	[Property, Group( "Weapon" )] public bool IsWeapon { get; set; }
+	[Property, Group( "Weapon" )] public float Damage { get; set; } = 20;
+	[Property, Group( "Weapon" )] public float Range { get; set; } = 3000;
+	[Property, Group( "Weapon" )] public float Cooldown { get; set; } = 0.25f;
+	[Property, Group( "Weapon" )] public float StunSeconds { get; set; }
+
+	/// <summary>Item id used up by each shot. Empty for melee.</summary>
+	[Property, Group( "Weapon" )] public string Ammo { get; set; }
+	[Property, Group( "Weapon" )] public bool NeedsLicense { get; set; }
+
+	/// <summary>Police get a call when it's fired.</summary>
+	[Property, Group( "Weapon" )] public bool Loud { get; set; }
+
+	/// <summary>pistol, rifle, shotgun, melee_weapons or holditem.</summary>
+	[Property, Group( "Weapon" )] public string HoldType { get; set; } = "pistol";
+	[Property, Group( "Weapon" )] public SoundEvent AttackSound { get; set; }
+
 	/// <summary>The class name of an ItemBehavior to run when it's used. Optional.</summary>
 	[Property] public string Behavior { get; set; }
 
@@ -145,6 +166,24 @@ public sealed class ItemAsset : GameResource
 			Model = Model?.ResourcePath,
 			UseLabel = UseLabel
 		};
+
+		if ( IsWeapon )
+		{
+			item.Weapon = new WeaponInfo
+			{
+				Damage = Damage,
+				Range = Range,
+				Cooldown = Cooldown,
+				StunSeconds = StunSeconds,
+				Ammo = Ammo,
+				NeedsLicense = NeedsLicense,
+				Loud = Loud,
+				HoldType = HoldType,
+				Sound = AttackSound?.ResourcePath
+			};
+
+			return item;
+		}
 
 		var behavior = FindBehavior();
 		var heals = Heals;

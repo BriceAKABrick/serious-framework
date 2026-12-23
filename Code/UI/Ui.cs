@@ -16,7 +16,8 @@ public enum UiScreen
 	Garage,
 	Stash,
 	Person,
-	Door
+	Door,
+	Menu
 }
 
 /// <summary>
@@ -57,6 +58,14 @@ public static class Ui
 
 	/// <summary>The door whose menu is open.</summary>
 	public static PropertyDoor Door { get; private set; }
+
+	/// <summary>The menu the server sent, see Character.ShowMenu.</summary>
+	public static ServerMenu Menu { get; private set; }
+
+	/// <summary>The progress bar that's running, or empty.</summary>
+	public static string ProgressTitle { get; private set; } = "";
+	public static float ProgressSeconds { get; private set; }
+	public static RealTimeSince ProgressAge { get; private set; }
 
 	/// <summary>Goes up whenever something changed, so panels know to redraw.</summary>
 	public static int Version { get; private set; }
@@ -99,12 +108,28 @@ public static class Ui
 		Open( UiScreen.Door );
 	}
 
+	public static void OpenMenu( ServerMenu menu )
+	{
+		if ( menu is null ) return;
+		Menu = menu;
+		Open( UiScreen.Menu );
+	}
+
+	/// <summary>Starts drawing a progress bar. The server decides when it's done. 0 seconds takes it away.</summary>
+	public static void SetProgress( string title, float seconds )
+	{
+		ProgressTitle = seconds > 0 ? title : "";
+		ProgressSeconds = seconds;
+		ProgressAge = 0;
+	}
+
 	public static void Close()
 	{
 		Screen = UiScreen.None;
 		Station = null;
 		Person = null;
 		Door = null;
+		Menu = null;
 		Changed();
 	}
 
@@ -141,6 +166,7 @@ public static class Ui
 		Notices.Clear();
 		ChatLines.Clear();
 		Markers.Clear();
+		SetProgress( "", 0 );
 		Close();
 	}
 }

@@ -8,12 +8,12 @@ public sealed class DefaultItems : SeriousContent
 	public override void Register()
 	{
 		// Food and drink
-		Items.Add( Food( "water", "Water", "water_bottle", 0.5f, 5 ) );
-		Items.Add( Food( "coffee", "Coffee", "local_cafe", 0.3f, 8, "models/citizen_props/coffeemug01.vmdl" ) );
-		Items.Add( Food( "soda", "Soda", "local_drink", 0.35f, 5, "models/citizen_props/sodacan01.vmdl" ) );
-		Items.Add( Food( "sandwich", "Sandwich", "lunch_dining", 0.3f, 12 ) );
-		Items.Add( Food( "hotdog", "Hot dog", "fastfood", 0.3f, 15, "models/citizen_props/hotdog01.vmdl" ) );
-		Items.Add( Food( "chips", "Chips", "cookie", 0.1f, 5, "models/citizen_props/chippacket01.vmdl" ) );
+		Items.Add( Food( "water", "Water", "water_bottle", 0.5f, 5, 0, 40 ) );
+		Items.Add( Food( "coffee", "Coffee", "local_cafe", 0.3f, 8, 0, 25, "models/citizen_props/coffeemug01.vmdl" ) );
+		Items.Add( Food( "soda", "Soda", "local_drink", 0.35f, 5, 4, 28, "models/citizen_props/sodacan01.vmdl" ) );
+		Items.Add( Food( "sandwich", "Sandwich", "lunch_dining", 0.3f, 12, 40, 0 ) );
+		Items.Add( Food( "hotdog", "Hot dog", "fastfood", 0.3f, 15, 45, 0, "models/citizen_props/hotdog01.vmdl" ) );
+		Items.Add( Food( "chips", "Chips", "cookie", 0.1f, 5, 15, 0, "models/citizen_props/chippacket01.vmdl" ) );
 
 		// Medical
 		Items.Add( new ItemInfo
@@ -102,6 +102,7 @@ public sealed class DefaultItems : SeriousContent
 				Cooldown = 0.22f,
 				Ammo = "pistol_ammo",
 				Loud = true,
+				NeedsLicense = true,
 				Sound = "weapons/usp/sounds/glock_shoot.sound"
 			}
 		} );
@@ -198,6 +199,16 @@ public sealed class DefaultItems : SeriousContent
 		// Work and crime
 		Items.Add( new ItemInfo
 		{
+			Id = "scrap_metal",
+			Name = "Scrap metal",
+			Description = "Good for making things at a workbench.",
+			Icon = "recycling",
+			Weight = 0.8f,
+			MaxStack = 20
+		} );
+
+		Items.Add( new ItemInfo
+		{
 			Id = "parcel",
 			Name = "Parcel",
 			Description = "The address is on the label.",
@@ -219,12 +230,12 @@ public sealed class DefaultItems : SeriousContent
 		} );
 	}
 
-	/// <summary>Food gives back a little health.</summary>
-	static ItemInfo Food( string id, string name, string icon, float weight, float heals, string model = null ) => new()
+	/// <summary>Food fills you up and gives back a little health.</summary>
+	static ItemInfo Food( string id, string name, string icon, float weight, float heals, float food, float drink, string model = null ) => new()
 	{
 		Id = id,
 		Name = name,
-		Description = $"Gives back {heals} health.",
+		Description = drink > food ? "Quenches your thirst." : food >= 30 ? "A proper meal." : "A snack.",
 		Icon = icon,
 		Weight = weight,
 		Model = model,
@@ -232,6 +243,8 @@ public sealed class DefaultItems : SeriousContent
 		OnUse = ( who, stack ) =>
 		{
 			who.Heal( heals );
+			who.AddStatus( "hunger", food );
+			who.AddStatus( "thirst", drink );
 			who.Act( $"has some {name.ToLowerInvariant()}." );
 			return true;
 		}

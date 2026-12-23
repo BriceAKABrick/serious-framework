@@ -57,7 +57,7 @@ public sealed partial class Character : Component, Component.IPressable
 	}
 
 	/// <summary>On duty in a job that has this permission. See <see cref="Perm"/>.</summary>
-	public bool Can( string permission ) => HasCharacter && OnDuty && (Job?.Permissions.Contains( permission ) ?? false);
+	public bool Can( string permission ) => HasCharacter && OnDuty && (Job?.Allows( permission, Rank ) ?? false);
 
 	public bool IsAdmin
 	{
@@ -146,6 +146,10 @@ public sealed partial class Character : Component, Component.IPressable
 		UpdateJail();
 		UpdateMedical();
 		UpdateRobbery();
+		UpdateProgress();
+		UpdateEverySecond();
+		if ( Data is null ) return;
+
 		PushPrivate();
 	}
 

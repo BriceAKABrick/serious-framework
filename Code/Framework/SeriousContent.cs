@@ -10,11 +10,13 @@ public abstract class SeriousContent
 	/// <summary>Lower runs first. Give yours a higher number to replace something from the default content.</summary>
 	public virtual int Order => 100;
 
-	/// <summary>Add your content here, with Items.Add, Jobs.Add, Shops.Add and VehicleModels.Add.</summary>
+	/// <summary>Add your content here: Items, Jobs, Shops, VehicleModels, Recipes, Statuses, PersonActions, ChatCommands and Hooks
+	/// all have an Add.</summary>
 	public abstract void Register();
 
 	/// <summary>
-	/// Clears every registry and fills it again from all SeriousContent classes, then from .sfitem and .sfjob assets.
+	/// Clears every registry and fills it again from all SeriousContent classes, then from .sfitem, .sfjob and
+	/// .sfshop assets. It runs again after a hotload, so what you change while the game is running shows up straight away.
 	/// </summary>
 	public static void LoadAll()
 	{
@@ -22,6 +24,11 @@ public abstract class SeriousContent
 		Jobs.Clear();
 		Shops.Clear();
 		VehicleModels.Clear();
+		Recipes.Clear();
+		Statuses.Clear();
+		PersonActions.Clear();
+		ChatCommands.Clear();
+		Hooks.Clear();
 
 		var found = new List<SeriousContent>();
 
@@ -52,6 +59,20 @@ public abstract class SeriousContent
 		foreach ( var asset in ResourceLibrary.GetAll<JobAsset>() )
 			Jobs.Add( asset.ToJob() );
 
+		foreach ( var asset in ResourceLibrary.GetAll<ShopAsset>() )
+			Shops.Add( asset.ToShop() );
+
 		Log.Info( $"[Serious] Loaded {Items.All.Count()} items, {Jobs.All.Count()} jobs, {VehicleModels.All.Count()} vehicles" );
+	}
+}
+
+static class ContentReload
+{
+	/// <summary>The engine runs this after code has been changed and compiled while the game is running.</summary>
+	[Event( "hotloaded" )]
+	static void AfterHotload()
+	{
+		if ( GameManager.Current.IsValid() )
+			SeriousContent.LoadAll();
 	}
 }

@@ -21,7 +21,9 @@ To try multiplayer, join your own game with a second copy from the network menu 
 |---|---|
 | Characters | Three each, with a background, permanent death, and names people only learn when you introduce yourself |
 | Items | Weight, stacks, dropping, giving, shops, and a stash at home |
-| Jobs | Courier, mechanic, police and paramedic, with uniforms, borrowed gear, permissions and hiring |
+| Jobs | Courier, mechanic, police and paramedic, with ranks, uniforms, borrowed gear, permissions, and bosses who hire and fire |
+| Making things | Benches, recipes and raw materials, and shops that buy as well as sell |
+| Needs | Hunger and thirst, which you can turn off |
 | Crime | Lockpicking, car theft, a scrapper, store robberies, and marked bills that need laundering |
 | Police | Handcuffs, escorting, searches, fines, jail, warrants, records and dispatch calls |
 | Medical | Going down instead of dying, paramedics, and a hospital that costs you |
@@ -39,10 +41,14 @@ Whoever hosts is an admin. Type these in chat (T):
 | `/item me pistol` | Gives you an item. A wrong name lists them all |
 | `/money me 5000` | Gives you cash |
 | `/car sport` | Makes a vehicle |
+| `/rank me 3` | Sets your rank in the job you have |
+| `/status me hunger 10` | Sets hunger or thirst |
 | `/down me` and `/revive me` | Tries out the medical side |
 | `/help` | Lists everything |
 
 ## Add your own content
+
+Hooks, saved values, menus, progress bars, recipes, ranks and buttons on people are all one call each.
 
 See [docs/ADDING_CONTENT.md](docs/ADDING_CONTENT.md). The short version is one file, anywhere in `Code/`:
 
@@ -77,6 +83,7 @@ Type these in the server console. They're saved.
 | `serious.max_jail_minutes` | 30 | |
 | `serious.character_slots` | 3 | |
 | `serious.pay_minutes` | 10 | |
+| `serious.needs` | true | Hunger and thirst |
 
 On a dedicated server, make yourself an admin with `serious_admin <your steamid64>`.
 

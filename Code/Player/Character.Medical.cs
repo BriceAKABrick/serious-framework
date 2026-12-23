@@ -14,7 +14,11 @@ public sealed partial class Character
 	{
 		if ( Data is null || IsDowned || damage <= 0 || Data.JailSeconds > 0 ) return;
 
-		Health = MathF.Max( 0, Health - damage );
+		var hit = Hooks.Damage.Run( new DamageEvent { Victim = this, Attacker = attacker, Amount = damage } );
+		if ( hit.Cancelled || hit.Amount <= 0 ) return;
+
+		Health = MathF.Max( 0, Health - hit.Amount );
+		CancelProgress();
 
 		if ( Health <= 0 )
 			GoDown( attacker );
@@ -37,10 +41,11 @@ public sealed partial class Character
 		EquippedId = "";
 		BleedoutLeft = Config.BleedoutSeconds;
 		_sinceBleedTick = 0;
-		CancelRobbery();
+		CancelEverything();
 
 		Notify( "You're badly hurt. Wait for a paramedic.", "personal_injury" );
 		GameManager.Current?.Dispatch( "Person down, needs medical help", WorldPosition, medical: true );
+		Hooks.Downed.Run( new DownedEvent { Victim = this, Attacker = attacker } );
 	}
 
 	/// <summary>Server: brings them round.</summary>
@@ -52,6 +57,7 @@ public sealed partial class Character
 		EscortedBy = null;
 		Health = Math.Clamp( health, 1, 100 );
 		Notify( "You come round", "healing" );
+		Hooks.Revived.Run( this );
 	}
 
 	/// <summary>Server: they can't do anything for a few seconds.</summary>
@@ -95,7 +101,8 @@ public sealed partial class Character
 		Notify( $"You woke up in hospital. The bill was ${bill:n0}. You don't remember what led up to this.", "local_hospital" );
 	}
 
-	void TryRevive( Character target )
+	/// <summary>Server: uses a medkit to bring someone round.</summary>
+	public void TryRevive( Character target )
 	{
 		if ( !target.IsDowned )
 		{
@@ -119,7 +126,8 @@ public sealed partial class Character
 		Notify( "They're breathing", "healing" );
 	}
 
-	void TryTreat( Character target )
+	/// <summary>Server: uses a bandage on someone.</summary>
+	public void TryTreat( Character target )
 	{
 		if ( target.IsDowned || target.Health >= 100 )
 		{
@@ -147,6 +155,9 @@ public sealed partial class Character
 		Data.DeathReason = reason;
 		GameManager.Current.AddRecord( Data, "City", $"Deceased: {reason}" );
 		GameManager.Current.GetCitizen( Data ).Warrant = "";
+
+		// What they owned goes back on the market
+		PropertyDoor.ReleaseAll( Data.Id );
 
 		IsCuffed = false;
 		LeaveCharacter();

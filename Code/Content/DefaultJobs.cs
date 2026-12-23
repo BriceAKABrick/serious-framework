@@ -60,6 +60,12 @@ public sealed class DefaultJobs : SeriousContent
 			Salary = 220,
 			Whitelisted = true,
 			Permissions = new() { Perm.Cuff, Perm.Search, Perm.Fine, Perm.Jail, Perm.Mdt, Perm.Dispatch, Perm.Impound },
+			Ranks = new()
+			{
+				new JobRank { Name = "Officer" },
+				new JobRank { Name = "Sergeant", Salary = 280 },
+				new JobRank { Name = "Chief of police", Salary = 350, Permissions = new() { Perm.Manage } }
+			},
 			DutyItems = new() { ["handcuffs"] = 1, ["taser"] = 1 },
 			Uniform = new()
 			{
@@ -79,6 +85,12 @@ public sealed class DefaultJobs : SeriousContent
 			Salary = 220,
 			Whitelisted = true,
 			Permissions = new() { Perm.Revive, Perm.Dispatch },
+			Ranks = new()
+			{
+				new JobRank { Name = "Paramedic" },
+				new JobRank { Name = "Senior paramedic", Salary = 280 },
+				new JobRank { Name = "Head of medicine", Salary = 350, Permissions = new() { Perm.Manage } }
+			},
 			DutyItems = new() { ["medkit"] = 3, ["bandage"] = 5 },
 			Uniform = new()
 			{
@@ -109,7 +121,8 @@ public sealed class DefaultJobs : SeriousContent
 		{
 			Id = "hardware",
 			Name = "Hardware",
-			Stock = new() { ["repair_kit"] = 180, ["crowbar"] = 90 }
+			Stock = new() { ["repair_kit"] = 180, ["crowbar"] = 90, ["scrap_metal"] = 20 },
+			Buys = new() { ["scrap_metal"] = 8 }
 		} );
 
 		Shops.Add( new ShopInfo
@@ -296,27 +309,47 @@ public sealed class DefaultJobs : SeriousContent
 				return;
 			}
 
-			if ( !target.Data.HiredFor.Contains( job.Id ) )
-				target.Data.HiredFor.Add( job.Id );
-
-			target.MarkDirty();
+			target.Hire( job.Id );
 			target.Notify( $"You've been hired as {job.Name}. Sign on at City Hall.", "work" );
 			who.SendChat( "system", "", $"Hired {target.Data.FullName()} as {job.Name}" );
 		} );
 
 		Admin( "fire", "Undo a hire: /fire 3 police", ( who, target, text ) =>
 		{
-			target.Data.HiredFor.Remove( text );
+			if ( Jobs.Get( text ) is null || text == "civilian" ) return;
 
-			if ( target.JobId == text )
+			target.Fire( text );
+			who.SendChat( "system", "", $"{target.Data.FullName()} no longer works as {text}" );
+		} );
+
+		Admin( "rank", "Set someone's rank in their job, from 1: /rank 3 2", ( who, target, text ) =>
+		{
+			var ranks = target.Job?.Ranks ?? new();
+			if ( ranks.Count == 0 )
 			{
-				target.EndDuty();
-				target.JobId = "civilian";
-				target.Data.Job = "civilian";
+				who.SendChat( "system", "", $"{target.Job?.Name} has no ranks" );
+				return;
 			}
 
-			target.MarkDirty();
-			who.SendChat( "system", "", $"{target.Data.FullName()} no longer works as {text}" );
+			if ( !int.TryParse( text, out var rank ) || rank < 1 || rank > ranks.Count )
+			{
+				who.SendChat( "system", "", "Ranks: " + string.Join( ", ", ranks.Select( ( x, i ) => $"{i + 1} {x.Name}" ) ) );
+				return;
+			}
+
+			target.SetRank( rank - 1 );
+		} );
+
+		Admin( "status", "Set hunger or thirst: /status 3 hunger 50", ( who, target, text ) =>
+		{
+			var words = ChatCommands.Words( text );
+			if ( words.Length < 2 || Statuses.Get( words[0] ) is null || !float.TryParse( words[1], out var value ) )
+			{
+				who.SendChat( "system", "", "Statuses: " + string.Join( ", ", Statuses.All.Select( x => x.Id ) ) );
+				return;
+			}
+
+			target.SetStatus( words[0], value );
 		} );
 
 		Admin( "jail", "Jail someone, in minutes: /jail 3 10", ( who, target, text ) =>

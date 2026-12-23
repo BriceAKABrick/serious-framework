@@ -18,74 +18,46 @@ public sealed partial class Character
 	}
 
 	/// <summary>
-	/// Everything one person can do to another by pressing E on them. The client asks for an action by name, and the
-	/// server decides whether they're allowed.
+	/// Owner: pressed a button in the menu for a person. The client only names it, and the server decides whether it's
+	/// allowed. See <see cref="PersonActions"/>.
 	/// </summary>
 	[Rpc.Host( NetFlags.OwnerOnly | NetFlags.Reliable )]
-	public void RequestPersonAction( Character target, string action )
+	public void RequestPersonAction( Character target, string actionId )
 	{
 		if ( !CanAct || !target.IsValid() || target == this || target.Data is null ) return;
-		if ( !IsNear( target, 160 ) ) return;
 
-		switch ( action )
-		{
-			case "introduce":
-				target.Learn( Data.Id, Data.FullName() );
-				Notify( "You introduced yourself", "handshake" );
-				target.Notify( $"This is {Data.FullName()}", "handshake" );
-				break;
+		var action = PersonActions.Get( actionId );
+		if ( action is null || !IsNear( target, action.Range ) || !action.IsShown( this, target ) ) return;
 
-			case "share_number":
-				target.AddContact( Data.FullName(), Data.Phone );
-				target.Learn( Data.Id, Data.FullName() );
-				Notify( "You gave them your number", "contact_phone" );
-				target.Notify( $"{Data.FullName()} gave you their number: {Data.Phone}", "contact_phone" );
-				break;
-
-			case "revive":
-				TryRevive( target );
-				break;
-
-			case "treat":
-				TryTreat( target );
-				break;
-
-			case "cuff" when Can( Perm.Cuff ):
-				ToggleCuffs( target );
-				break;
-
-			case "escort" when Can( Perm.Cuff ) || Can( Perm.Revive ):
-				if ( target.EscortedBy == this )
-					target.EscortedBy = null;
-				else if ( (target.IsCuffed || target.IsDowned) && !target.IsSeated )
-					target.EscortedBy = this;
-				else
-					Notify( "They need to be in handcuffs or unconscious", "error" );
-				break;
-
-			case "vehicle" when Can( Perm.Cuff ) || Can( Perm.Revive ):
-				PutInVehicle( target );
-				break;
-
-			case "search" when Can( Perm.Search ):
-				if ( !target.IsCuffed && !target.IsDowned )
-				{
-					Notify( "Handcuff them first", "error" );
-					break;
-				}
-
-				SendSearch( target );
-				target.Notify( "You're being searched", "search" );
-				break;
-
-			case "seize" when Can( Perm.Search ) && (target.IsCuffed || target.IsDowned):
-				Seize( target );
-				SendSearch( target );
-				break;
-		}
+		action.Run( this, target );
 	}
 
-	void ToggleCuffs( Character target )
+	/// <summary>Server: takes hold of someone in handcuffs or unconscious, or lets go of them.</summary>
+	public void ToggleEscort( Character target )
+	{
+		if ( target.EscortedBy == this )
+			target.EscortedBy = null;
+		else if ( (target.IsCuffed || target.IsDowned) && !target.IsSeated )
+			target.EscortedBy = this;
+		else
+			Notify( "They need to be in handcuffs or unconscious", "error" );
+	}
+
+	/// <summary>Server: looks through someone's pockets.</summary>
+	public void SearchPerson( Character target )
+	{
+		if ( !target.IsCuffed && !target.IsDowned )
+		{
+			Notify( "Handcuff them first", "error" );
+			return;
+		}
+
+		SendSearch( target );
+		target.Notify( "You're being searched", "search" );
+	}
+
+	/// <summary>Server: puts handcuffs on someone, or takes them off.</summary>
+	public void ToggleCuffs( Character target )
 	{
 		if ( target.IsCuffed )
 		{
@@ -109,11 +81,12 @@ public sealed partial class Character
 
 		target.IsCuffed = true;
 		target.EquippedId = "";
-		target.CancelRobbery();
+		target.CancelEverything();
 		target.Notify( "You've been handcuffed", "link" );
 	}
 
-	void PutInVehicle( Character target )
+	/// <summary>Server: puts someone in handcuffs or unconscious into the nearest car, or takes them out.</summary>
+	public void PutInVehicle( Character target )
 	{
 		var inside = Vehicle.Containing( target );
 		if ( inside.IsValid() )
@@ -155,10 +128,17 @@ public sealed partial class Character
 		Ui.Changed();
 	}
 
-	void Seize( Character target )
+	/// <summary>Server: takes everything illegal from someone, and puts it on their record.</summary>
+	public void Seize( Character target )
 	{
+		if ( !target.IsCuffed && !target.IsDowned )
+		{
+			Notify( "Handcuff them first", "error" );
+			return;
+		}
+
 		var taken = target.Data.Items
-			.Where( x => (x.Info()?.Illegal ?? false) || (x.Info()?.Weapon is not null && !target.HasItem( "weapon_license" )) )
+			.Where( x => (x.Info()?.Illegal ?? false) || ((x.Info()?.Weapon?.NeedsLicense ?? false) && !target.HasItem( "weapon_license" )) )
 			.Where( x => x.Meta != IssuedMeta )
 			.ToList();
 
@@ -175,6 +155,7 @@ public sealed partial class Character
 		GameManager.Current.AddRecord( target.Data, Data.FullName(), $"Seized: {list}" );
 		Notify( $"Seized {list}", "gavel" );
 		target.Notify( $"The police took {list}", "gavel" );
+		SendSearch( target );
 	}
 
 	[Rpc.Host( NetFlags.OwnerOnly | NetFlags.Reliable )]
@@ -225,7 +206,7 @@ public sealed partial class Character
 		}
 
 		minutes = Math.Clamp( minutes, 1, Math.Max( 1, Config.MaxJailMinutes ) );
-		target.SendToJail( minutes * 60 );
+		target.SendToJail( minutes * 60, this, reason );
 
 		var file = GameManager.Current.GetCitizen( target.Data );
 		file.Warrant = "";
@@ -235,7 +216,7 @@ public sealed partial class Character
 	}
 
 	/// <summary>Server: puts them in a cell. The time only counts down while they're online.</summary>
-	public void SendToJail( float seconds )
+	public void SendToJail( float seconds, Character officer = null, string reason = "" )
 	{
 		if ( Data is null ) return;
 
@@ -249,6 +230,7 @@ public sealed partial class Character
 		EquippedId = "";
 		TeleportTo( Town.RandomCell() );
 		MarkDirty();
+		Hooks.Jailed.Run( new JailEvent { Who = this, Officer = officer, Seconds = seconds, Reason = reason } );
 	}
 
 	TimeSince _sinceJailCheck;
