@@ -2376,7 +2376,7 @@
        "IsTrigger": false,
        "Mesh": {
         "Data": {
-         "$blob": "aed5b746-e923-5fd5-8eb5-42a8359d042b"
+         "$blob": "5dcabafa-ab70-591d-b8b1-2ebebec98c06"
         },
         "Materials": [
          "materials/serious/wood_dark.vmat",
