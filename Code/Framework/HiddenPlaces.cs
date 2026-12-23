@@ -333,7 +333,7 @@ public static class HiddenPlaces
 
 	static Vector3 OnGround( Vector3 position )
 	{
-		var hit = Game.ActiveScene.Trace.Ray( position + Vector3.Up * 60, position + Vector3.Down * 120 ).Run();
+		var hit = Game.ActiveScene.Trace.Ray( position + Vector3.Up * 60, position + Vector3.Down * 200 ).Run();
 		return hit.Hit ? hit.EndPosition : position;
 	}
 

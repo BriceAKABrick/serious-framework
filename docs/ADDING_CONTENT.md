@@ -288,7 +288,7 @@ Put it on an object with a collider in the scene, and give it a `StationId` noth
 
 ## Changing the city
 
-Open `Assets/scenes/city.scene`. Everything in it is ordinary: buildings are meshes you can edit with the mapping tools,
+Open `Assets/scenes/harlow.scene`. `city.scene` is the older, flat version of the same city. Everything in it is ordinary: buildings are meshes you can edit with the mapping tools,
 furniture is props, and the parts the game uses are components you can move, copy and delete.
 
 | Component | What it's for |
@@ -302,12 +302,12 @@ furniture is props, and the parts the game uses are components you can move, cop
 | `Clerk` | Somebody standing behind a counter. Only for looks |
 | `Greenery` | A tree or a pot plant, any height |
 
-The city was laid out by the Python scripts in `tools/city`. You don't need them. If you do run `city.py`, it writes the
+The city was laid out by the Python scripts in `tools/city`, and `terrain.py` there decides how high the ground is. You don't need them. If you do run `city.py`, it writes the
 whole scene again, so anything you changed by hand is lost.
 
 ## Using your own map
 
-1. Make a new scene, and copy the `Game`, `Camera`, `Sun` and `Sky` objects into it from `city.scene`.
+1. Make a new scene, and copy the `Game`, `Camera`, `Sun` and `Sky` objects into it from `harlow.scene`.
 2. Add your map.
 3. Place `Map Marker` components: at least one each of `Spawn`, `Lobby`, `Hospital`, `PoliceStation`, `JailExit` and `Cell`.
 4. Place stations and homes, then set your scene as the startup scene in the project settings.

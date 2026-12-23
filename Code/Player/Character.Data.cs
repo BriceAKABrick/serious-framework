@@ -85,6 +85,11 @@ public sealed partial class Character
 		if ( _sinceSecond < 1 || IsDummy ) return;
 		_sinceSecond = 0;
 
+		// Fell out of the world
+		var spawn = Town.RandomSpawn();
+		if ( !IsSeated && WorldPosition.z < spawn.z - 900 )
+			TeleportTo( spawn );
+
 		// Nobody gets hungry while they can't do anything about it
 		if ( !IsDowned && Data.JailSeconds <= 0 )
 		{

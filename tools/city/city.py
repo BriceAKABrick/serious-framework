@@ -1,16 +1,16 @@
-"""Builds the city and writes it to Assets/scenes/city.scene. Run: python3 city.py
+"""Builds the city and writes it to Assets/scenes/harlow.scene. The ground's height comes from terrain.py. Run: python3 city.py
 North is up the Y axis and east is up the X axis. One unit is an inch."""
 import os, sys, json
 from kit import *
 
-SCENE = os.path.join(os.path.dirname(os.path.abspath(__file__)), '../../Assets/scenes/city.scene')
+SCENES = os.path.join(os.path.dirname(os.path.abspath(__file__)), '../../Assets/scenes'); SCENE = SCENES + '/harlow.scene'
 R = rnd
 
 # Ground and roads -----------------------------------------------------------------------------------------------------
 
 def ground():
     m = Mesh('Ground'); road = S('asphalt')
-    m.box(-9500, -7500, -60, 9500, 7500, -1, S('grass'))
+    for q in ((-9500, 2800, 9500, 7500), (-9500, -7500, 9500, -2800), (-9500, -2800, -4000, 2800), (4000, -2800, 9500, 2800)): m.box(q[0], q[1], -60, q[2], q[3], -1, S('grass'))
     for q in ((-4000, 2400, 4000, 2800), (-4000, -2800, 4000, -2400), (-4000, -2400, -3600, 2400), (3600, -2400, 4000, 2400), (-3600, -200, 3600, 200), (-200, 200, 200, 2400), (-200, -2400, 200, -200),
               (4000, -2750, 5150, -2450), (4850, -2985, 5150, -2750), (-5050, 2450, -4000, 2750)): m.box(q[0], q[1], -8, q[2], q[3], 0, road)
     m.box(-5080, 2750, -8, -4920, 3108, -.4, S('dirt'))
@@ -362,23 +362,26 @@ def fence(m, x0, y0, x1, y1, h=64, mat=WOOD):
 # Streets --------------------------------------------------------------------------------------------------------------
 
 def lamp(m, x, y, side, z=6, h=186):
+    m.at(x, y); lamp_parts(m, x, y, side, z, h); m.at()
+
+def lamp_parts(m, x, y, side, z, h):
     dx, dy = OUTDIR[side]; m.cylinder(x, y, z, 7, 10, DARK, 10, 5); m.cylinder(x, y, z + 10, 3.2, h - 10, DARK, 8, 2.4); beam(m, (x, y, z + h - 4), (x + dx * 58, y + dy * 58, z + h + 10), 3.4, 3.4, DARK); X, Y = x + dx * 66, y + dy * 66; m.cbox(X, Y, z + h + 7, 34 if dx else 15, 34 if dy else 15, 6, DARK); m.cbox(X, Y, z + h + 5.4, 26 if dx else 10, 26 if dy else 10, 1.7, S('lamp'))
 
 def bench(x, y, face, parent=None): sc.prop(P('park/timber_park_bench/timber_park_bench'), x, y, 6.5, TURN[face], parent)
 
 def traffic_light(m, x, y, face, green):
-    dx, dy = OUTDIR[face]; m.cylinder(x, y, 6, 4, 150, DARK, 10); X, Y = x + dx * 6, y + dy * 6; m.cbox(X, Y, 112, 14 if dy else 10, 10 if dy else 14, 42, DARK)
+    m.at(x, y); dx, dy = OUTDIR[face]; m.cylinder(x, y, 6, 4, 150, DARK, 10); X, Y = x + dx * 6, y + dy * 6; m.cbox(X, Y, 112, 14 if dy else 10, 10 if dy else 14, 42, DARK)
     for i, c in enumerate(('green_light', 'metal_dark', 'metal_dark') if green else ('metal_dark', 'metal_dark', 'red_light')): m.cbox(X + dx * 5.4, Y + dy * 5.4, 116 + i * 13, 8 if dy else 1, 1 if dy else 8, 8, S(c))
-    m.cbox(x, y, 44, 9, 9, 14, S('orange'))
+    m.cbox(x, y, 44, 9, 9, 14, S('orange')); m.at()
 
 def atm(id, x, y, face):
-    m = Mesh('Cash machine'); d = 1 if face == 'n' else -1; m.cbox(x, y, 6, 40, 26, 74, S('metal_green')); m.cbox(x, y, 80, 44, 30, 4, DARK); m.cbox(x, y + d * 14, 34, 34, 6, 3, GREY); m.panel(face, x - 12, x + 12, 46, 62, y + d * 13.5, S('screen')); m.panel(face, x - 18, x + 18, 67, 76, y + d * 13.5, S('sign_atm')); m.cbox(x + 9, y + d * 14, 37, 10, 5, 1, DARK); m.box(x - 26, y - 20 * d, 6, x + 26, y - 13 * d, 92, S('metal_green')); sc.mesh(m); station('Bank', id, 'Cash machine', 'atm', 'Deposit and withdraw', x - 20, y - 13, 6, x + 20, y + 17 * d if d > 0 else y + 13, 80)
+    m = Mesh('Cash machine'); m.at(x, y); d = 1 if face == 'n' else -1; m.cbox(x, y, 6, 40, 26, 74, S('metal_green')); m.cbox(x, y, 80, 44, 30, 4, DARK); m.cbox(x, y + d * 14, 34, 34, 6, 3, GREY); m.panel(face, x - 12, x + 12, 46, 62, y + d * 13.5, S('screen')); m.panel(face, x - 18, x + 18, 67, 76, y + d * 13.5, S('sign_atm')); m.cbox(x + 9, y + d * 14, 37, 10, 5, 1, DARK); m.box(x - 26, y - 20 * d, 6, x + 26, y - 13 * d, 92, S('metal_green')); sc.mesh(m); station('Bank', id, 'Cash machine', 'atm', 'Deposit and withdraw', x - 20, y - 13, 6, x + 20, y + 17 * d if d > 0 else y + 13, 80)
 
 def delivery(id, title, x, y, face):
-    m = Mesh('Parcel box'); d = 1 if face == 'n' else -1; m.cbox(x, y, 6, 30, 26, 6, DARK); m.cbox(x, y, 12, 28, 24, 36, S('blue')); m.cbox(x, y, 48, 31, 27, 3, S('blue')); m.cbox(x, y + d * 12.4, 38, 20, 1.2, 5, DARK); m.panel(face, x - 9, x + 9, 20, 32, y + d * 12.6, WHITE); sc.mesh(m); station('Delivery', id, title, 'markunread_mailbox', 'Deliver a parcel', x - 15, y - 13, 6, x + 15, y + 13, 51)
+    m = Mesh('Parcel box'); m.at(x, y); d = 1 if face == 'n' else -1; m.cbox(x, y, 6, 30, 26, 6, DARK); m.cbox(x, y, 12, 28, 24, 36, S('blue')); m.cbox(x, y, 48, 31, 27, 3, S('blue')); m.cbox(x, y + d * 12.4, 38, 20, 1.2, 5, DARK); m.panel(face, x - 9, x + 9, 20, 32, y + d * 12.6, WHITE); sc.mesh(m); station('Delivery', id, title, 'markunread_mailbox', 'Deliver a parcel', x - 15, y - 13, 6, x + 15, y + 13, 51)
 
 def staff_garage(id, job, title, x, y, spawn, yw):
-    m = Mesh(title); m.cbox(x, y, 6, 26, 26, 5, CONC); m.cbox(x, y, 11, 18, 14, 40, S('blue')); m.hexa([(x - 10, y - 9, 51), (x + 10, y - 9, 51), (x + 10, y + 7, 57), (x - 10, y + 7, 57), (x - 10, y - 9, 54), (x + 10, y - 9, 54), (x + 10, y + 7, 60), (x - 10, y + 7, 60)], S('screen')); sc.mesh(m); station('Garage', id, title, 'garage', 'Staff vehicles', x - 13, y - 13, 6, x + 13, y + 13, 60, None, JobId=job, SpawnPosition=vec(*spawn), SpawnYaw=yw)
+    m = Mesh(title); m.at(x, y); m.cbox(x, y, 6, 26, 26, 5, CONC); m.cbox(x, y, 11, 18, 14, 40, S('blue')); m.hexa([(x - 10, y - 9, 51), (x + 10, y - 9, 51), (x + 10, y + 7, 57), (x - 10, y + 7, 57), (x - 10, y - 9, 54), (x + 10, y - 9, 54), (x + 10, y + 7, 60), (x - 10, y + 7, 60)], S('screen')); sc.mesh(m); station('Garage', id, title, 'garage', 'Staff vehicles', x - 13, y - 13, 6, x + 13, y + 13, 60, None, JobId=job, SpawnPosition=vec(spawn[0], spawn[1], spawn[2] + terrain.height(spawn[0], spawn[1])), SpawnYaw=yw)
 
 def street_sign(name, x, y, turn): sc.prop(P('street/street_signs/sign_' + name), x, y, 6, turn)
 
@@ -445,11 +448,27 @@ def alleys():
     # Poles and wires down the north alley
     for s in (-1, 1):
         xs = [s * x for x in (300, 900, 1650, 2400, 3150, 3520)]
-        for x in xs: m.cylinder(x, 1520, 6, 6, 250, WOOD, 8, 4); m.box(x - 3, 1486, 232, x + 3, 1554, 238, WOOD); [m.cylinder(x, 1520 + q, 238, 2, 6, WHITE, 8) for q in (-30, 0 + 12, 30)]
+        for x in xs: m.at(x, 1520); m.cylinder(x, 1520, 6, 6, 250, WOOD, 8, 4); m.box(x - 3, 1486, 232, x + 3, 1554, 238, WOOD); [m.cylinder(x, 1520 + q, 238, 2, 6, WHITE, 8) for q in (-30, 0 + 12, 30)]; m.at()
         for a, b in zip(xs, xs[1:]):
             for q in (-30, 12, 30):
-                p = [(a + (b - a) * k / 6, 1520 + q, 243 - 30 * (1 - (2 * k / 6 - 1) ** 2)) for k in range(7)]; [beam(w, u, v, .8, .8, DARK) for u, v in zip(p, p[1:])]
-    sc.mesh(m); sc.mesh(w)
+                ha, hb = terrain.height(a, 1520), terrain.height(b, 1520); w.level(0); p = [(a + (b - a) * k / 6, 1520 + q, 243 + ha + (hb - ha) * k / 6 - 30 * (1 - (2 * k / 6 - 1) ** 2)) for k in range(7)]; [beam(w, u, v, .8, .8, DARK) for u, v in zip(p, p[1:])]
+    terraces(m); sc.mesh(m); sc.mesh(w)
+
+def terraces(m):
+    """Stairs from the alley up to each back gate, and something to stop people walking off the edge."""
+    N = terrain.NORTH; m.level(0)
+    def rail(x0, y0, x1, y1):
+        n = max(1, round(math.hypot(x1 - x0, y1 - y0) / 80)); [m.cbox(x0 + (x1 - x0) * i / n, y0 + (y1 - y0) * i / n, N, 3, 3, 46, DARK) for i in range(n + 1)]; [beam(m, (x0, y0, N + z), (x1, y1, N + z), 2.4, 2.4, DARK) for z in (24, 45)]
+    for _, _, x, _ in HOMES:
+        base = terrain.height(x - 260, 1512); n = math.ceil((N + 6 - base - 6) / 9.5); rise = (N - base) / n; run = 12.5; x0 = x - 58 - n * run
+        for i in range(n): m.box(x0 + i * run, 1494, base - 12, x0 + (i + 1) * run + .02, 1531, base + 6 + (i + 1) * rise, STONE)
+        m.box(x - 58, 1494, -10, x + 58, 1537, N + 6.4, STONE); beam(m, (x0, 1495, base + 46), (x - 58, 1495, N + 50), 2.6, 2.6, DARK); [beam(m, (x - 58, 1495, N + 6 + q), (x + 58, 1495, N + 6 + q), 2.4, 2.4, DARK) for q in (24, 44)]; [beam(m, (x + 57, 1495, N + 6 + q), (x + 57, 1537, N + 6 + q), 2.4, 2.4, DARK) for q in (24, 44)]
+        for i in range(0, n + 1, 4): m.cbox(x0 + i * run + (3 if i < n else -3), 1495, base + i * rise, 3, 3, 50, DARK)
+    for s in (-1, 1):
+        ends = sorted([s * 712] + [s * x for x in (1584 - 768, 1584, 1716, 2484, 2616, 3384)] + [s * 3464])
+        for a, b in ((ends[0], ends[1]), (ends[2], ends[3]), (ends[4], ends[5]), (ends[6], ends[7])): rail(a, 1542, b, 1542)
+        rail(s * 712, 1542, s * 712, 1786); rail(s * 712, 1786, s * 268, 1786)
+    m.at()
 
 def pond(m, x, y, r):
     """A round pool with a low wall, and a fountain."""
@@ -552,10 +571,10 @@ def outskirts():
     sc.prop(P('street/binbags/binbag_pile_a1'), -4760, 3150, -1, 20); sc.prop(P('street/skip/skip'), -5330, 3200, -1, 80)
     # Billboards
     for i, (x, yy, f) in enumerate(((-4240, 900, 'e'), (4240, -700, 'w'), (4240, 1900, 'w'), (-4240, -1500, 'e'), (2350, 2980, 's'), (-900, -2980, 'n'), (-1800, 2980, 's'))):
-        dx, dy = OUTDIR[f]; q = x if dy else yy; at = yy if dy else x; [y.cbox(x + (e if dy else 0), yy + (e if dx else 0), -2, 9, 9, 190, DARK) for e in (-90, 90)]; slab(y, f, q - 174, q + 174, 96, 240, at + (dx or dy) * 5, 7, DARK); y.panel(f, q - 168, q + 168, 100, 236, at + (dx or dy) * 12.4, S(f'billboard_{i % 3}')); slab(y, f, q - 170, q + 170, 88, 92, at + (dx or dy) * 6, 26, GREY)
+        y.at(x, yy); dx, dy = OUTDIR[f]; q = x if dy else yy; at = yy if dy else x; [y.cbox(x + (e if dy else 0), yy + (e if dx else 0), -2, 9, 9, 190, DARK) for e in (-90, 90)]; slab(y, f, q - 174, q + 174, 96, 240, at + (dx or dy) * 5, 7, DARK); y.panel(f, q - 168, q + 168, 100, 236, at + (dx or dy) * 12.4, S(f'billboard_{i % 3}')); slab(y, f, q - 170, q + 170, 88, 92, at + (dx or dy) * 6, 26, GREY); y.at()
     # The wall at the edge, with trees in front of it
-    for q in ((-6500, 4480, 6500, 4500), (-6500, -4500, 6500, -4480), (6480, -4480, 6500, 4480), (-6500, -4480, -6480, 4480)): y.box(q[0], q[1], -4, q[2], q[3], 130, B('wall/block_a')); y.box(q[0] - 5, q[1] - 5, 130, q[2] + 5, q[3] + 5, 138, STONE)
-    [blocker('Edge', *q) for q in ((-6500, 4470, 0, 6500, 4480, 900), (-6500, -4480, 0, 6500, -4470, 900), (6470, -4480, 0, 6480, 4480, 900), (-6480, -4480, 0, -6470, 4480, 900))]
+    for q in ((-6500, 4480, 6500, 4500), (-6500, -4500, 6500, -4480), (6480, -4480, 6500, 4480), (-6500, -4480, -6480, 4480)): y.box(q[0], q[1], -30, q[2], q[3], 130, B('wall/block_a')); y.box(q[0] - 5, q[1] - 5, 130, q[2] + 5, q[3] + 5, 138, STONE)
+    [blocker('Edge', *q, lift=False) for q in ((-6500, 4470, -300, 6500, 4480, 1800), (-6500, -4480, -300, 6500, -4470, 1800), (6470, -4480, -300, 6480, 4480, 1800), (-6480, -4480, -300, -6470, 4480, 1800))]
     boxes = [(-9999, -9999, -9999, -9999)]; taken = [(x0 - 120, y0 - 120, x1 + 120, y1 + 120) for x0, y0, x1, y1 in SOLID]; n = 0; o = sc.object('Trees')
     while n < 190:
         x, yy = R.uniform(-6420, 6420), R.uniform(-4420, 4420)
@@ -570,18 +589,48 @@ SOLID = [(4000, -2800, 5800, -2400), (4300, -3700, 5800, -2700), (-5400, 2400, -
 
 def markers():
     for x in (-1900, -1780, -2020, -1660): marker('Spawn', x, 236, 8, 90)
-    m = Mesh('Lobby'); m.box(-400, -400, -2040, 400, 400, -2000, CONC); sc.mesh(m); marker('Lobby', 0, 0, -1990)
+    m = Mesh('Lobby'); m.box(-400, -400, -2040, 400, 400, -2000, CONC); m.level(0); sc.mesh(m); sc.object('Lobby', (0, 0, -1990), comps=[('Serious.Marker', {'Kind': 'Lobby'})], lift=False)
     for x, y, a in ((-2355, 150, 180), (-1545, 150, 180), (1745, 150, 180), (2585, 150, 180), (-2335, -150, 0), (1125, -150, 0), (2230, -150, 0), (150, 1305, 90), (-150, -1515, 270), (-3295, 150, 180), (1915, -150, 0)): marker('ParkingSpot', x, y, 8, a)
 
 def world():
     """The camera, the light and the game itself."""
-    d = json.load(open(SCENE)); keep = {o['Name']: o for o in d['GameObjects'] if o['Name'] in ('Game', 'Camera', 'Sun', 'Sky')}; sc.root[:0] = keep.values()
+    d = json.load(open(SCENES + '/city.scene')); keep = {o['Name']: o for o in d['GameObjects'] if o['Name'] in ('Game', 'Camera', 'Sun', 'Sky')}; sc.root[:0] = keep.values()
     cam = keep['Camera']['Components'][0]; cam['ZFar'] = 30000
     sun = keep['Sun']; sun['Components'][0].update(LightColor='1.5,1.33,1.08,1'); sun['Components'][1].update(Color='0.3,0.34,0.4,1')
     sc.object('Fog', comps=[('Sandbox.GradientFog', {'Color': '0.62,0.7,0.77,1', 'StartDistance': 3000, 'EndDistance': 14000, 'FalloffExponent': 1.4, 'Height': 2600, 'VerticalFalloffExponent': 1.5})])
 
+# What the jobs and the underworld need. In city.scene these are added by World/Harlow.cs when the game starts ---------
+
+OUT = [(-5747, 1764, 'in the hills past the west road'), (-5947, 837, 'in the hills past the west road'), (-4202, -946, 'just off the west road'), (1029, 3203, 'in the woods up north'), (-2074, 3448, 'in the woods up north'), (-587, 3495, 'in the woods up north'), (-5483, 3792, 'out in the north west corner'), (-4487, 3685, 'out in the north west corner'),
+       (4588, 4150, 'in the north east hills'), (5962, 2928, 'in the north east hills'), (5604, 4157, 'in the north east hills'), (4615, -1539, 'past the east road'), (5266, 886, 'past the east road'), (4760, -337, 'past the east road'), (-5446, -2623, 'in the south west hills'), (-4417, -3908, 'in the south west hills'), (-5600, -4224, 'in the south west hills'),
+       (1644, -3341, 'down by the south road'), (-1871, -3298, 'down by the south road'), (-68, -3107, 'down by the south road'), (5464, -4019, 'out behind the scrapyard'), (6030, -2883, 'out behind the scrapyard')]
+IN = [(-2430, 1130, 'behind City Hall'), (-1350, 1120, 'in the alley behind the bank'), (2470, 1120, 'in the alley behind the 24/7'), (-2430, -1050, 'behind the dealership'), (1150, -1050, 'in the alley behind the gun shop'), (2350, -1050, 'in the alley by the city garage'), (-2050, -2240, 'at the south end of the park'), (-900, -1950, 'in the park'), (700, -1700, 'between the containers in the works yard'), (1450, -1750, 'between the sheds in the works yard')]
+
+def work():
+    """Trash collection, cabs, the building site, the vault, and where hidden things can be."""
+    for x, y, a in OUT: sc.object('Hidden spot', (x, y, 0), comps=[('Serious.HiddenSpot', {'Urban': False, 'Area': a})])
+    for x, y, a in IN: sc.object('Hidden spot', (x, y, 8), comps=[('Serious.HiddenSpot', {'Urban': True, 'Area': a})])
+    def post(name, x, y, z, color): m = Mesh(name); m.at(x, y); m.cbox(x, y, z, 26, 26, 4, CONC); m.cbox(x, y, z + 4, 18, 14, 38, S(color)); m.hexa([(x - 11, y - 9, z + 42), (x + 11, y - 9, z + 42), (x + 11, y + 8, z + 48), (x - 11, y + 8, z + 48), (x - 11, y - 9, z + 45), (x + 11, y - 9, z + 45), (x + 11, y + 8, z + 51), (x - 11, y + 8, z + 51)], S('screen')); sc.mesh(m); return x - 13, y - 13, z, x + 13, y + 13, z + 51
+    def duty(job, title, icon, q): station('Duty', 'duty_' + job, title, icon, 'Work here', *q, JobId=job)
+    def garage(job, title, q, spawn, turn): station('Garage', 'garage_' + job, title, 'garage', 'Staff vehicles', *q, JobId=job, SpawnPosition=vec(spawn[0], spawn[1], spawn[2] + terrain.height(spawn[0], spawn[1])), SpawnYaw=turn)
+    duty('sanitation', 'Sanitation depot', 'delete', (3186, -1344, 12, 3234, -1334, 96)); garage('sanitation', 'Sanitation trucks', post('Truck post', 3110, -1330, 6.6, 'metal_green'), (2860, -1300, 14), 180); station('TrashDump', 'trash_dump', 'Skip', 'delete_sweep', 'Dump your load', 3261, -1505, 7, 3339, -1335, 46)
+    for i, (x, y) in enumerate(((-3100, 1130), (-1850, 1110), (-760, 1060), (1930, 1000), (2900, 1000), (-2750, -970), (820, -900), (1800, -950))): station('TrashBin', f'trash_{i + 1}', 'Dumpster', 'delete', 'Empty it', x - 43, y - 28, 6, x + 43, y + 28, 65)
+    duty('taxi', 'Harlow Cabs', 'local_taxi', post('Cab post', 3050, -322, 6, 'orange')); garage('taxi', 'Cab rank', post('Cab rank', 3100, -322, 6, 'metal_dark'), (2850, -130, 8), 0)
+    duty('builder', "Site foreman's board", 'construction', post('Foreman post', 2620, -1530, 7, 'orange'))
+    for i, (x, y, t, d, f) in enumerate(((2320, -2015, 'Brick stack', 'Laying bricks', 0), (2540, -2015, 'Rebar', 'Tying rebar', 0), (2760, -2015, 'Loose beam', 'Welding a beam', 1), (2320, -1785, 'Cement', 'Pouring cement', 0), (2540, -1785, 'Junction box', 'Wiring it up', 1), (2760, -1785, 'Timber', 'Cutting timber', 0))):
+        m = Mesh(t); sc.prop(P('warehouse/wooden_pallet/pallet'), x, y, 19)
+        if i == 0: [m.cbox(x - 20 + a * 13, y - 24 + b * 8, 27 + c * 5, 12, 6.5, 4.6, S('brick_red')) for a in range(4) for b in range(7) for c in range(3)]
+        elif i == 1: [beam(m, (x - 30, y - 24 + k * 6, 29), (x + 30, y - 24 + k * 6, 29), 2, 2, S('orange')) for k in range(9)]
+        elif i == 2: m.box(x - 32, y - 10, 27, x + 32, y + 10, 30, GREY); m.box(x - 32, y - 2, 30, x + 32, y + 2, 42, GREY); m.box(x - 32, y - 10, 42, x + 32, y + 10, 45, GREY)
+        elif i == 3: [m.cbox(x - 14 + a * 28, y - 20 + b * 20, 27 + c * 6, 25, 17, 5.6, S('stucco_grey')) for a in range(2) for b in range(3) for c in range(3)]
+        elif i == 4: m.cbox(x, y, 27, 26, 18, 40, S('metal_grey')); m.cbox(x, y, 67, 30, 22, 3, DARK); m.panel('s', x - 8, x + 8, 48, 60, y - 9.4, S('sign_atm')) if False else m.cbox(x + 6, y - 9.5, 46, 3, 1, 8, S('red'))
+        else: [m.box(x - 34, y - 26 + k * 9, 27 + (k % 3) * 5, x + 34, y - 19 + k * 9, 31.6 + (k % 3) * 5, B('floor/wooden_flooring_c')) for k in range(6)]
+        sc.mesh(m); station('SiteTask', f'site_{i + 1}', t, 'construction', d, x - 35, y - 39, 19, x + 35, y + 39, 47, Doing=d, Fiddly=bool(f))
+    station('Vault', 'vault_1', 'Bank vault', 'lock', 'Locked, and very thick', -946, 900, 11, -854, 912, 121)
+
 if __name__ == '__main__':
+    terrain.SPOTS += [(x, y) for x, y, _ in OUT]
     ground(); markings(); hospital(); city_hall(); bank(); police(); store(); hardware(); courier(); dealer(); mechanic(); gun_shop(); diner(); parking_garage(); fillers()
     for i, h in enumerate(HOMES): home(i, *h)
-    streets(); alleys(); park(); works(); outskirts(); markers(); world(); sc.mesh(OVER); sc.save(SCENE, 'City')
+    streets(); alleys(); park(); works(); outskirts(); work(); markers(); world(); sc.mesh(OVER); sc.save(SCENE, 'Harlow')
     n = lambda o: 1 + sum(map(n, o['Children'])); print(sum(map(n, sc.root)), 'objects,', len(sc.meshes), 'meshes,', sum(len(m.f) for m, *_ in sc.meshes), 'faces,', len(sc.props), 'props,', os.path.getsize(SCENE) // 1024, 'KB +', os.path.getsize(SCENE + '_d') // 1024, 'KB')

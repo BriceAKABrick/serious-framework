@@ -321,9 +321,9 @@ public static class Detecting
 		for ( var i = 0; i < 30; i++ )
 		{
 			var there = here + Rotation.FromYaw( Random.Shared.Float( 0, 360 ) ).Forward * Random.Shared.Float( 500, 1500 );
-			var hit = Game.ActiveScene.Trace.Ray( there + Vector3.Up * 3000, there + Vector3.Down * 200 ).IgnoreGameObjectHierarchy( who.GameObject ).Run();
+			var hit = Game.ActiveScene.Trace.Ray( there + Vector3.Up * 3000, there + Vector3.Down * 600 ).IgnoreGameObjectHierarchy( who.GameObject ).Run();
 
-			if ( hit.Hit && MathF.Abs( hit.EndPosition.z - here.z ) < 40 && hit.Normal.z > 0.9f )
+			if ( hit.Hit && MathF.Abs( hit.EndPosition.z - here.z ) < 130 && hit.Normal.z > 0.8f )
 				return hit.EndPosition;
 		}
 

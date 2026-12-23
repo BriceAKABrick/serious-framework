@@ -1,5 +1,5 @@
 """Things the city is put together from: walls with openings, whole buildings, furniture and stations."""
-import math, random
+import math, random, terrain
 from scene import Scene, Mesh, WORLD, vec, yaw, cross, sub, size_of, flat_uv
 
 S = lambda n: f'materials/serious/{n}.vmat'
@@ -44,8 +44,13 @@ class Building:
     def __init__(self, name, x0, x1, side, depth, skin, inner=PLASTER, floor=OAK, ceil=CPLASTER, at=None, trim=STONE):
         self.name, self.x0, self.x1, self.side, self.depth, self.skin, self.inner, self.trim = name, x0, x1, side, depth, skin, inner, trim
         self.front = side * 350 if at is None else at; self.back = self.front + side * depth; self.cx, self.w = (x0 + x1) / 2, x1 - x0
-        self.o = sc.object(name, (0, 0, 0)); self.m = Mesh(name + ' walls'); self.t = Mesh(name + ' trim', solid=False); self.g = Mesh(name + ' glass'); self.f = Mesh(name + ' fittings')
-        self.floor, self.ceil = floor, ceil; self.fdir, self.bdir = ('s', 'n') if side > 0 else ('n', 's'); self.fn, self.bn = ('south', 'north') if side > 0 else ('north', 'south')
+        lo, hi = sorted((self.front, self.back)); self.h = terrain.height(self.cx, (lo + hi) / 2); self.o = sc.object(name, (0, 0, self.h)); sc.lifted.add(self.o['__guid'])
+        drop = max(self.h - terrain.height(x, y) for x in (x0, self.cx, x1) for y in (lo, (lo + hi) / 2, hi))
+        self.m = Mesh(name + ' walls'); self.t = Mesh(name + ' trim', solid=False); self.g = Mesh(name + ' glass'); self.f = Mesh(name + ' fittings')
+        self.floor, self.ceil = floor, ceil
+        for q in (self.m, self.t, self.g, self.f): q.bends = False
+        if drop > 1: self.m.box(x0, self.front, -drop - 30, x1, self.back, 2, S('stucco_grey'))      # a foundation, down to the low side
+        self.fdir, self.bdir = ('s', 'n') if side > 0 else ('n', 's'); self.fn, self.bn = ('south', 'north') if side > 0 else ('north', 'south')
         self.m.box(x0, self.front, 2, x1, self.back, FLOOR, {'all': trim, 'up': floor}); self.top = CEIL + 12; self.hide = None
     def y(self, v): return self.front + self.side * v
     def shell(self, door, holes=(), side_holes=(), back_holes=()):
@@ -177,9 +182,9 @@ def station(kind, id, title, icon, hint, x0, y0, z0, x1, y1, z1, parent=None, **
     sc.object(title, ((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2), comps=[(f'Serious.{kind}Station', {'StationId': id, 'Title': title, 'Icon': icon, 'Hint': hint, **more}),
         ('Sandbox.BoxCollider', {'Center': '0,0,0', 'Scale': vec(x1 - x0 + 2, y1 - y0 + 2, z1 - z0 + 1), 'IsTrigger': False, 'Static': True})], parent=parent)
 
-def blocker(name, x0, y0, z0, x1, y1, z1, parent=None):
+def blocker(name, x0, y0, z0, x1, y1, z1, parent=None, lift=True):
     """Something you can't walk through and can't see."""
-    sc.object(name, ((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2), comps=[('Sandbox.BoxCollider', {'Center': '0,0,0', 'Scale': vec(x1 - x0, y1 - y0, z1 - z0), 'IsTrigger': False, 'Static': True})], parent=parent)
+    sc.object(name, ((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2), comps=[('Sandbox.BoxCollider', {'Center': '0,0,0', 'Scale': vec(x1 - x0, y1 - y0, z1 - z0), 'IsTrigger': False, 'Static': True})], parent=parent, lift=lift)
 
 def marker(kind, x, y, z, turn=0, name=None, parent=None): sc.object(name or kind, (x, y, z), yaw(turn), [('Serious.Marker', {'Kind': kind})], parent=parent)
 def clerk(x, y, face, seed, clothes=(), parent=None, z=FLOOR): sc.object('Clerk', (x, y, z), yaw(TURN[face]), [('Serious.Clerk', {'Seed': seed, 'Outfit': [f'models/clothing/{c}.clothing' for c in clothes]})], parent=parent)

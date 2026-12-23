@@ -367,10 +367,14 @@ public sealed partial class Character
 		return text.Length > max ? text[..max] : text;
 	}
 
-	/// <summary>Is there space to stand here? The map may have changed since the character was saved.</summary>
+	/// <summary>Is there ground and space to stand here? The map may have changed since the character was saved.</summary>
 	bool HasRoomAt( Vector3 position )
 	{
 		var from = position + Vector3.Up * 30;
+
+		// Nothing underneath means the ground has been raised since, and they'd be under it
+		if ( !Scene.Trace.Ray( from, position + Vector3.Down * 100 ).IgnoreGameObjectHierarchy( GameObject ).Run().Hit ) return false;
+
 		return !Scene.Trace.Ray( from, from + Vector3.Up * 30 ).Radius( 12 ).IgnoreGameObjectHierarchy( GameObject ).Run().StartedSolid;
 	}
 }

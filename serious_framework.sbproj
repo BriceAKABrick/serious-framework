@@ -22,6 +22,6 @@
     "PerMapRanking": false,
     "LeaderboardType": "None",
     "CsProjName": "",
-    "StartupScene": "scenes/city.scene"
+    "StartupScene": "scenes/harlow.scene"
   }
 }

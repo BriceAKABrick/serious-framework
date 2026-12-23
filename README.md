@@ -10,7 +10,7 @@ yet, so expect rough edges.
 
 1. Get s&box on Steam, and open its editor.
 2. Download this repository, then add `serious_framework.sbproj` in the editor's project list.
-3. Wait for it to compile, open `Assets/scenes/city.scene`, and press Play.
+3. Wait for it to compile, open `Assets/scenes/harlow.scene`, and press Play.
 4. Make a character. Press F1 in the game for the controls.
 
 To try multiplayer, join your own game with a second copy from the network menu at the top of the editor.
@@ -37,7 +37,7 @@ To try multiplayer, join your own game with a second copy from the network menu 
 | Medical | Going down instead of dying, paramedics, and a hospital that costs you |
 | Vehicles | Driving, seats, keys, damage, sirens, a dealership, garages and an impound |
 | Phone | Texts, contacts, bank transfers and 911 |
-| City | Harlow: a main street of furnished shops and services, six homes to buy, a park, a building site, and two places that aren't on any sign |
+| City | Harlow, set among hills: a main street of furnished shops and services, six homes to buy, a park, a building site, and two places that aren't on any sign |
 
 ## Test it alone
 

@@ -1,7 +1,7 @@
 """Checks the city file: every mesh can be read back, every file it names exists, and the stations are all there.
 Run: python3 check.py path/to/sbox-public/game/addons"""
 import json, sys, os, struct, uuid, collections
-H = os.path.dirname(os.path.abspath(__file__)); ASSETS = os.path.join(H, '../../Assets'); F = ASSETS + '/scenes/city.scene'; roots = [ASSETS] + [os.path.join(r, d) for r in sys.argv[1:] for d in ('base/Assets', 'base/assets', 'content/Assets', 'citizen/Assets', 'citizen/assets')]
+H = os.path.dirname(os.path.abspath(__file__)); ASSETS = os.path.join(H, '../../Assets'); F = ASSETS + '/scenes/harlow.scene'; roots = [ASSETS] + [os.path.join(r, d) for r in sys.argv[1:] for d in ('base/Assets', 'base/assets', 'content/Assets', 'citizen/Assets', 'citizen/assets')]
 d = json.load(open(F)); b = open(F + '_d', 'rb').read(); n = struct.unpack_from('<ii', b)[1]; blobs = {}
 for i in range(n): g = str(uuid.UUID(bytes_le=b[8 + 32 * i:24 + 32 * i])); v, o, s = struct.unpack_from('<iqi', b, 24 + 32 * i); blobs[g] = b[o:o + s]
 bad, ids, files, guids, kinds = [], collections.Counter(), set(), collections.Counter(), collections.Counter()

@@ -1,4 +1,5 @@
 """Writes s&box scenes: editable meshes, props, lights and components."""
+import terrain
 import struct, uuid, json, math, hashlib
 
 NS = uuid.UUID('6f1f2b1e-5e0a-4c55-9a53-000000000001')
@@ -37,12 +38,28 @@ class Mesh:
     def __init__(self, name, tags='world', solid=True):
         self.name, self.tags, self.solid = name, tags, solid
         self.v, self.f = [], []
+        self.bends, self.anchors = True, []      # follows the ground, unless it's part of a building
 
-    def hexa(self, p, mats, uv=None):
+    def at(self, x=None, y=None):
+        """What's added next stays upright and stands on the ground at this point. With nothing, it bends with the ground."""
+        self.anchors.append((len(self.v), None if x is None else terrain.height(x, y)))
+
+    def level(self, z):
+        """What's added next is at exactly the height it says, plus this."""
+        self.anchors.append((len(self.v), z))
+
+    def lift(self):
+        """Puts everything on the ground."""
+        spans = [(0, None)] + self.anchors + [(len(self.v), None)]
+        for (a, h), (b, _) in zip(spans, spans[1:]):
+            for i in range(a, b): x, y, z = self.v[i]; self.v[i] = (x, y, z + (terrain.height(x, y) if h is None else h))
+
+    def hexa(self, p, mats, uv=None, skip=()):
         """Eight corners: the bottom four counter-clockwise from above, then the four over them."""
         b = len(self.v); self.v += p
         sides = dict(down=(3, 2, 1, 0), up=(4, 5, 6, 7), south=(0, 1, 5, 4), east=(1, 2, 6, 5), north=(2, 3, 7, 6), west=(3, 0, 4, 7))
         for k, idx in sides.items():
+            if k in skip: continue
             m = mats.get(k, mats.get('all')) if isinstance(mats, dict) else mats
             q = [p[i] for i in idx]; n = cross(sub(q[1], q[0]), sub(q[2], q[0])); s = size_of(m)
             if uv and k in uv: t = [(0, 1), (1, 1), (1, 0), (0, 0)]
@@ -52,7 +69,17 @@ class Mesh:
     def box(self, x0, y0, z0, x1, y1, z1, mats, uv=None):
         x0, x1 = sorted((x0, x1)); y0, y1 = sorted((y0, y1)); z0, z1 = sorted((z0, z1))
         if min(x1 - x0, y1 - y0, z1 - z0) < .01: return
-        self.hexa([(x0, y0, z0), (x1, y0, z0), (x1, y1, z0), (x0, y1, z0), (x0, y0, z1), (x1, y0, z1), (x1, y1, z1), (x0, y1, z1)], mats, uv)
+        whole = lambda a, b, c, d, m, skip=(): self.hexa([(a, b, z0), (c, b, z0), (c, d, z0), (a, d, z0), (a, b, z1), (c, b, z1), (c, d, z1), (a, d, z1)], m, uv, skip)
+        if not self.bends or (self.anchors and self.anchors[-1][1] is not None) or max(x1 - x0, y1 - y0) < 30: return whole(x0, y0, x1, y1, mats)
+        xs, ys = terrain.cuts(x0, x1, terrain.XS), terrain.cuts(y0, y1, terrain.YS); h = [[terrain.height(x, y) for y in ys] for x in xs]
+        if all(abs(a - b) < .05 for p, q in zip(h, h[1:]) for a, b in zip(p, q)): xs, h = [x0, x1], [h[0], h[-1]]
+        if all(abs(a - b) < .05 for p in h for a, b in zip(p, p[1:])): ys, h = [y0, y1], [[p[0], p[-1]] for p in h]
+        for i in range(len(xs) - 1):
+            for j in range(len(ys) - 1):
+                skip = {s for s, inside in (('west', i), ('east', i < len(xs) - 2), ('south', j), ('north', j < len(ys) - 2)) if inside}
+                if len(xs) + len(ys) > 4: skip.add('down')
+                c = [h[i + a][j + b] for a in (0, 1) for b in (0, 1)]; steep = max(abs(c[2] - c[0]), abs(c[3] - c[1])) > 1.2 * (xs[i + 1] - xs[i]) or max(abs(c[1] - c[0]), abs(c[3] - c[2])) > 1.2 * (ys[j + 1] - ys[j])
+                whole(xs[i], ys[j], xs[i + 1], ys[j + 1], 'materials/sbox/wall/block_a.vmat' if steep else mats, skip)
 
     def cbox(self, cx, cy, z, w, d, h, mats, uv=None):
         self.box(cx - w / 2, cy - d / 2, z, cx + w / 2, cy + d / 2, z + h, mats, uv)
@@ -110,8 +137,10 @@ class Mesh:
 class Scene:
     def __init__(self):
         self.root, self.blobs, self.meshes, self.props, self.count = [], {}, [], [], {}
+        self.lifted = set()      # objects whose children are already at the right height
 
-    def object(self, name, pos=(0, 0, 0), rot='0,0,0,1', comps=(), tags='', parent=None, scale='1,1,1', net=2):
+    def object(self, name, pos=(0, 0, 0), rot='0,0,0,1', comps=(), tags='', parent=None, scale='1,1,1', net=2, lift=True):
+        if lift and comps and not (parent and parent['__guid'] in self.lifted): pos = (pos[0], pos[1], pos[2] + terrain.height(pos[0], pos[1]))
         n = self.count[name] = self.count.get(name, 0) + 1; g = guid(name, n)
         o = {'__guid': g, '__version': 2, 'Flags': 0, 'Name': name, 'Position': vec(*pos), 'Rotation': rot, 'Scale': scale, 'Tags': tags, 'Enabled': True, 'NetworkMode': net, 'NetworkFlags': 0, 'NetworkOrphaned': 0, 'NetworkTransmit': True, 'OwnerTransfer': 1,
              'Components': [{'__type': t, '__guid': guid(g, i, t), '__enabled': True, 'Flags': 0, **v} for i, (t, v) in enumerate(comps)], 'Children': []}
@@ -121,8 +150,10 @@ class Scene:
     def mesh(self, m, parent=None, at=None, turn=0):
         """Adds a mesh. With at, the mesh was made around 0,0,0 and gets moved there and turned."""
         if not m.f: return
+        own = parent and parent['__guid'] in self.lifted
+        if m.bends and not own and not at: m.lift()
         self.meshes.append((m, at, turn)); o = (0, 0, 0) if at else m.middle(); data, mats = m.encode(o); b = str(uuid.UUID(bytes=hashlib.sha1(data).digest()[:16], version=5)); self.blobs[b] = data
-        self.object(m.name, at or o, yaw(turn), comps=[('Sandbox.MeshComponent', {'Collision': 'Mesh' if m.solid else 'None', 'Color': '1,1,1,1', 'HideInGame': False, 'IsTrigger': False, 'Mesh': {'Data': {'$blob': b}, 'Materials': mats}, 'RenderType': 'On', 'SmoothingAngle': 40, 'Static': True})], tags=m.tags, parent=parent)
+        self.object(m.name, at or o, yaw(turn), lift=bool(at), comps=[('Sandbox.MeshComponent', {'Collision': 'Mesh' if m.solid else 'None', 'Color': '1,1,1,1', 'HideInGame': False, 'IsTrigger': False, 'Mesh': {'Data': {'$blob': b}, 'Materials': mats}, 'RenderType': 'On', 'SmoothingAngle': 40, 'Static': True})], tags=m.tags, parent=parent)
 
     def prop(self, model, x, y, z, turn=0, parent=None, tint='1,1,1,1', solid=True, scale=1):
         c = [('Sandbox.ModelRenderer', {'Model': model, 'RenderType': 'On', 'Tint': tint})]
