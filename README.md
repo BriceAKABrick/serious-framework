@@ -3,8 +3,8 @@
 A serious roleplay gamemode for [s&box](https://sbox.game), built so other people can make their own servers from it.
 The stakes come from Garry's Mod serious RP, and the hands-on play comes from FiveM.
 
-**Status: first version, not yet compiled or played.** It was written against the s&box engine source from
-22 December 2026, on a machine without s&box. Expect a few compile errors or rough edges on the first run.
+**Status: early.** It compiles and runs in the December 2026 version of s&box. Most of it hasn't been played through
+yet, so expect rough edges.
 
 ## Run it
 
@@ -27,7 +27,7 @@ To try multiplayer, join your own game with a second copy from the network menu 
 | Medical | Going down instead of dying, paramedics, and a hospital that costs you |
 | Vehicles | Driving, seats, keys, damage, sirens, a dealership, garages and an impound |
 | Phone | Texts, contacts, bank transfers and 911 |
-| City | A starter map built from code, with six homes to buy |
+| City | Harlow: a main street of furnished shops and services, six homes to buy, a park, a building site, and two places that aren't on any sign |
 
 ## Test it alone
 
@@ -90,4 +90,6 @@ On a dedicated server, make yourself an admin with `serious_admin <your steamid6
 
 The code was written for this project. Bongo RP and DarkRP for s&box were studied for ideas, and none of their code or
 assets are used. The project settings started from Facepunch's Sandbox, which is MIT licensed. Models, clothing,
-weapons and most sounds ship with s&box. The engine, siren, lock and message sounds were made for this project.
+weapons and most sounds ship with s&box. The engine, siren, lock and message sounds, the city, and
+everything in `Assets/materials/serious` were made for this project. The lettering on the signs uses fonts under the
+SIL Open Font License.

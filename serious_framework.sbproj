@@ -5,7 +5,7 @@
   "Ident": "serious_framework",
   "Schema": 1,
   "IncludeSourceFiles": false,
-  "Resources": "*.sfitem\n*.sfjob\nsounds/serious/*.sound\nweapons/usp/*\nweapons/crowbar/*\nmodels/citizen_props/*",
+  "Resources": "*.sfitem\n*.sfjob\nsounds/serious/*.sound\nmaterials/serious/*\nweapons/usp/*\nweapons/crowbar/*\nmodels/citizen_props/*",
   "PublishUsedAssetsOnly": true,
   "PackageReferences": [],
   "EditorReferences": null,

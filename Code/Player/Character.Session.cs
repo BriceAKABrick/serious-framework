@@ -205,7 +205,7 @@ public sealed partial class Character
 		if ( data.JailSeconds > 0 )
 			TeleportTo( Town.RandomCell() );
 		else
-			TeleportTo( data.HasPosition ? data.Position + Vector3.Up * 4 : Town.RandomSpawn() );
+			TeleportTo( data.HasPosition && HasRoomAt( data.Position ) ? data.Position + Vector3.Up * 4 : Town.RandomSpawn() );
 
 		// Leaving while down doesn't get you out of it
 		if ( data.Downed )
@@ -352,5 +352,12 @@ public sealed partial class Character
 	{
 		text = (text ?? "").Trim();
 		return text.Length > max ? text[..max] : text;
+	}
+
+	/// <summary>Is there space to stand here? The map may have changed since the character was saved.</summary>
+	bool HasRoomAt( Vector3 position )
+	{
+		var from = position + Vector3.Up * 30;
+		return !Scene.Trace.Ray( from, from + Vector3.Up * 30 ).Radius( 12 ).IgnoreGameObjectHierarchy( GameObject ).Run().StartedSolid;
 	}
 }

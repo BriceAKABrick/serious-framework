@@ -98,16 +98,30 @@ public sealed class FountainStation : Station
 }
 ```
 
-Put it on an object with a collider, in your map or in `Town.Layout.cs`, and give it a `StationId` nothing else uses.
+Put it on an object with a collider in the scene, and give it a `StationId` nothing else uses.
+
+## Changing the city
+
+Open `Assets/scenes/city.scene`. Everything in it is ordinary: buildings are meshes you can edit with the mapping tools,
+furniture is props, and the parts the game uses are components you can move, copy and delete.
+
+| Component | What it's for |
+|---|---|
+| `Map Marker` | Where people spawn, wake up in hospital, get jailed and let out, and where parked cars appear |
+| `Home For Sale` | A front door that can be bought. Give it an unused `PropertyId`, and put a `StashStation` with the same one inside |
+| Any `Station` | A counter, cash machine, locker or mailbox |
+| `Clerk` | Somebody standing behind a counter. Only for looks |
+| `Greenery` | A tree or a pot plant, any height |
+
+The city was laid out by the Python scripts in `tools/city`. You don't need them. If you do run `city.py`, it writes the
+whole scene again, so anything you changed by hand is lost.
 
 ## Using your own map
 
-1. Delete the `Town` component from the scene and add your map.
-2. Place Station components in it.
-3. Set `Town.SpawnPoints`, `Town.Cells`, `Town.HospitalPosition`, `Town.PolicePosition`, `Town.JailExit` and
-   `Town.LobbyPosition` when the game starts.
-
-Homes and parked cars come from `Town.Layout.cs`, so move those lists over if you want them.
+1. Make a new scene, and copy the `Game`, `Camera`, `Sun` and `Sky` objects into it from `city.scene`.
+2. Add your map.
+3. Place `Map Marker` components: at least one each of `Spawn`, `Lobby`, `Hospital`, `PoliceStation`, `JailExit` and `Cell`.
+4. Place stations and homes, then set your scene as the startup scene in the project settings.
 
 ## Things a Character can do
 
